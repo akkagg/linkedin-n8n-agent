@@ -1,0 +1,14 @@
+# Prometheus: captura métricas cada 15 s y las guarda 30 días (ver docker-compose.yml).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # CPU, RAM, red y disco por contenedor. No publica puertos: solo lo ve Prometheus por la red interna.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]

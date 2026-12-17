@@ -1,0 +1,18 @@
+# Secretos y datos locales
+.env
+**/.env
+!**/.env.example
+infrastructure/volumes/
+backups/
+archive/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+*.bak
+pollinationsAPI.txt
+*.zip
+.wrangler/
+node_modules/
+Thumbs.db
+.DS_Store

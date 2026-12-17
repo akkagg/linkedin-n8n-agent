@@ -1,0 +1,123 @@
+{
+  "uid": "ia-local-consumo",
+  "title": "IA-LOCAL - Consumo de contenedores",
+  "description": "Lo que va a la nube es n8n + ngrok. Portainer, Prometheus, Grafana y cAdvisor son solo la monitorización.",
+  "tags": ["ia-local"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "RAM ahora (n8n + ngrok)",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(container_memory_working_set_bytes{name=~\"ia-local-(n8n|ngrok)\"})" }],
+      "fieldConfig": { "defaults": { "unit": "bytes", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "#3B82F6" } }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Pico de RAM en el rango",
+      "description": "Verde por debajo de 700 MiB, amarillo hasta 900 MiB, rojo a partir de ahí (referencia: una máquina de 1 GB).",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "instant": true, "expr": "max_over_time(sum(container_memory_working_set_bytes{name=~\"ia-local-(n8n|ngrok)\"})[$__range:15s])" }],
+      "fieldConfig": { "defaults": { "unit": "bytes", "decimals": 0, "color": { "mode": "thresholds" },
+        "thresholds": { "mode": "absolute", "steps": [ { "color": "#22C55E", "value": null }, { "color": "#F59E0B", "value": 734003200 }, { "color": "#EF4444", "value": 943718400 } ] } }, "overrides": [] },
+      "options": { "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3, "type": "stat", "title": "Pico de CPU en el rango",
+      "description": "100 % = un núcleo completo. Verde por debajo de 60 %, amarillo hasta 90 %, rojo a partir de ahí.",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "instant": true, "expr": "max_over_time((sum(rate(container_cpu_usage_seconds_total{name=~\"ia-local-(n8n|ngrok)\"}[1m])) * 100)[$__range:15s])" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 0, "color": { "mode": "thresholds" },
+        "thresholds": { "mode": "absolute", "steps": [ { "color": "#22C55E", "value": null }, { "color": "#F59E0B", "value": 60 }, { "color": "#EF4444", "value": 90 } ] } }, "overrides": [] },
+      "options": { "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 4, "type": "stat", "title": "RAM de la monitorización (no va a la nube)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(container_memory_working_set_bytes{name=~\"ia-local-(portainer|prometheus|grafana|cadvisor)\"})" }],
+      "fieldConfig": { "defaults": { "unit": "bytes", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "#9CA3AF" } }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "CPU (100 % = 1 núcleo)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\"ia-local-(n8n|ngrok)\"}[1m])) * 100", "legendFormat": "{{name}}" }],
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 22, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never", "spanNulls": true, "axisSoftMax": 100, "axisBorderShow": false } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ia-local-n8n" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3B82F6" } }, { "id": "displayName", "value": "n8n" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-ngrok" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }, { "id": "displayName", "value": "ngrok" } ] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "mean", "lastNotNull"] }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Memoria (la línea roja discontinua es 1 GiB)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "container_memory_working_set_bytes{name=~\"ia-local-(n8n|ngrok)\"}", "legendFormat": "{{name}}" }],
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 22, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never", "spanNulls": true, "axisBorderShow": false, "thresholdsStyle": { "mode": "dashed" } },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "transparent", "value": null }, { "color": "#EF4444", "value": 1073741824 } ] } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ia-local-n8n" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3B82F6" } }, { "id": "displayName", "value": "n8n" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-ngrok" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }, { "id": "displayName", "value": "ngrok" } ] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "mean", "lastNotNull"] }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Red recibida",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (name) (rate(container_network_receive_bytes_total{name=~\"ia-local-(n8n|ngrok)\"}[1m]))", "legendFormat": "{{name}}" }],
+      "fieldConfig": {
+        "defaults": { "unit": "Bps", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 22, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never", "spanNulls": true, "axisBorderShow": false } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ia-local-n8n" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3B82F6" } }, { "id": "displayName", "value": "n8n" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-ngrok" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }, { "id": "displayName", "value": "ngrok" } ] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "mean"] }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Red enviada",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (name) (rate(container_network_transmit_bytes_total{name=~\"ia-local-(n8n|ngrok)\"}[1m]))", "legendFormat": "{{name}}" }],
+      "fieldConfig": {
+        "defaults": { "unit": "Bps", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 22, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never", "spanNulls": true, "axisBorderShow": false } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ia-local-n8n" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3B82F6" } }, { "id": "displayName", "value": "n8n" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-ngrok" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }, { "id": "displayName", "value": "ngrok" } ] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "mean"] }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Monitorización: memoria (no va a la nube)",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "container_memory_working_set_bytes{name=~\"ia-local-(portainer|prometheus|grafana|cadvisor)\"}", "legendFormat": "{{name}}" }],
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "min": 0, "custom": { "lineWidth": 1, "fillOpacity": 35, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never", "spanNulls": true, "stacking": { "mode": "normal", "group": "A" }, "axisBorderShow": false } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ia-local-grafana" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#14B8A6" } }, { "id": "displayName", "value": "Grafana" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-prometheus" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#A78BFA" } }, { "id": "displayName", "value": "Prometheus" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-portainer" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#9CA3AF" } }, { "id": "displayName", "value": "Portainer" } ] },
+          { "matcher": { "id": "byName", "options": "ia-local-cadvisor" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#F472B6" } }, { "id": "displayName", "value": "cAdvisor" } ] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    }
+  ]
+}

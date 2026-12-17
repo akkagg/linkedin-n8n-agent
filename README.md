@@ -1,0 +1,99 @@
+# Infraestructura de automatización con Docker
+
+🇪🇸 Español · [🇬🇧 English](README.en.md)
+
+Un agente de **n8n** que propone posts de LinkedIn sobre tecnología a partir de noticias reales, te los enseña por **Telegram** y **solo publica si tú lo apruebas**. Todo corre en Docker, con un túnel ngrok y monitorización (Prometheus, Grafana y cAdvisor).
+
+🔧 **[Guía de instalación completa](docs/guia-de-instalacion.md)**: cómo conseguir cada clave y credencial, paso a paso. · 📖 **[Manual de uso](docs/manual-de-uso.md)**: cómo se maneja día a día, qué hacer ante cada aviso y cómo mantenerlo. · 🧩 [Arquitectura](docs/arquitectura.md) · 🛠️ [Errores y soluciones](docs/errores-y-soluciones.md)
+
+## Qué hace
+
+1. Mandas `/generar` al bot de Telegram.
+2. El flujo lee 4 feeds RSS (The Register Security, Ars Technica, AWS y GitHub Blog), descarta lo ya publicado y le pide a **Gemini** que elija una noticia reciente.
+3. Gemini redacta el post a partir del texto completo de la noticia, y una imagen de **Pollinations** (o **Pexels** si falla) completa la propuesta.
+4. Te llega a Telegram con el enlace a la fuente y tres botones: **✅ Publicar · 🔄 Generar otra · 🛑 Finalizar**.
+5. Puedes **corregir el texto** respondiendo al mensaje del bot con tu versión.
+6. Al publicar, se sube a LinkedIn y se anota en una tabla de n8n para no repetir noticias.
+
+Si Gemini está saturado (error 503), el flujo **rota de modelo** (2.5-flash → 3.5-flash → 3.5-flash-lite), reintenta tras una pausa y, si todo falla, avisa por Telegram con el error real.
+
+```mermaid
+flowchart LR
+  T[Telegram /generar] --> F[4 feeds RSS]
+  F --> D[Descartar publicadas]
+  D --> G1[Gemini: elegir noticia]
+  G1 --> G2[Gemini: redactar post]
+  G2 --> I[Imagen: Pollinations / Pexels]
+  I --> P[Propuesta en Telegram]
+  P -->|Publicar| L[LinkedIn]
+  P -->|Responder con texto editado| P
+  P -->|Generar otra| F
+  L --> R[(Tabla de registro)]
+```
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `infrastructure/` | `docker-compose.yml` (n8n, ngrok, Portainer, cAdvisor, Prometheus y Grafana), `.env.example`, scripts `.bat` y configuración de monitorización |
+| `workflows/agente-linkedin.json` | El flujo de n8n, listo para importar (con marcadores en lugar de datos personales) |
+| `docs/` | Guía de instalación (APIs y credenciales), manual de uso, arquitectura y errores y soluciones |
+
+## Requisitos
+
+- **Docker Desktop** (los scripts `.bat` son para Windows; el `docker-compose.yml` vale en cualquier sistema).
+- **ngrok**: cuenta gratuita con un dominio estático (el túnel que usa Telegram para avisar a n8n).
+- **Telegram**: un bot creado con BotFather y tu *chat ID*.
+- **Gemini**: una clave de la API (Google AI Studio).
+- **LinkedIn**: una app en LinkedIn Developers con el producto *Share on LinkedIn* para la credencial OAuth2 de n8n.
+- *Opcional:* claves de **Pollinations** y **Pexels** para las imágenes. Si ambas fallan o no están, la propuesta sale solo con texto.
+
+## Puesta en marcha (en este orden)
+
+El orden importa: Telegram y LinkedIn necesitan que n8n ya sea accesible por la dirección pública de ngrok.
+
+> 🔑 **¿Aún no tienes las claves?** La [guía de instalación](docs/guia-de-instalacion.md) explica cómo obtener cada una (ngrok, bot de Telegram y chat ID, Gemini, app de LinkedIn, Pollinations y Pexels) con enlaces oficiales. Hazla primero y vuelve aquí; cada paso de abajo indica el apartado correspondiente.
+
+1. **Prepara la configuración** (guía: [apartados 2 a 8](docs/guia-de-instalacion.md#2-ngrok-el-túnel-y-el-dominio)). Copia `infrastructure/.env.example` como `infrastructure/.env` y rellénalo: zona horaria, dominio y token de ngrok (`WEBHOOK_URL` y `N8N_HOST`), token del bot, tu chat ID, contraseña de Grafana y una `N8N_ENCRYPTION_KEY` (genérala con `openssl rand -hex 24` y guárdala: sin ella no podrás recuperar las credenciales).
+2. **Arranca el stack.** Con Docker Desktop abierto, ejecuta `infrastructure/start.bat` (o `docker compose up -d` dentro de `infrastructure/`) y después `check.bat`: deben responder los seis contenedores.
+3. **Entra en n8n** en `http://localhost:5678` y crea la cuenta de propietario.
+4. **Crea las credenciales** (guía: [apartado 10.2](docs/guia-de-instalacion.md#10-configurar-n8n); Credentials → Create):
+   - *Telegram API*: el token del bot.
+   - *Google Gemini (PaLM) API*: tu clave de Gemini.
+   - *LinkedIn OAuth2 API*: en tu app de LinkedIn Developers añade como *redirect URL* la que te muestra n8n (empieza por tu dominio de ngrok), activa *Share on LinkedIn* y pulsa *Connect*.
+   - *Header Auth* (opcional, para Pollinations): nombre `Authorization` y como valor la clave con el formato que indique la documentación de Pollinations (normalmente `Bearer <clave>`). Si no la usas, el nodo fallará sin detener el flujo y se pasará a Pexels.
+5. **Crea la tabla de datos** (guía: [apartado 10.3](docs/guia-de-instalacion.md#10-configurar-n8n)) `Publicaciones LinkedIn` (Data tables) con estas columnas de tipo texto: `fecha`, `titulo`, `texto`, `fuente_imagen`, `image_url`, `source_title`, `source_url`.
+6. **Prepara el flujo.** Antes de importar, abre `workflows/agente-linkedin.json` en un editor y **sustituye con buscar y reemplazar** estos marcadores:
+
+   | Marcador | Qué poner |
+   |---|---|
+   | `TELEGRAM_CHAT_ID` | El chat ID con el que se usará el bot. Es la única conversación que podrá editar y pulsar botones |
+   | `LINKEDIN_PERSON_ID` | El identificador de persona que pide el nodo de LinkedIn de n8n |
+   | `PEXELS_API_KEY` | La clave de Pexels (si no la usas, déjalo: la imagen de reserva simplemente no se obtendrá) |
+
+7. **Importa el flujo** (Workflows → Import from file). Revisa los nodos que marcan algo pendiente: asigna tus credenciales y apunta los dos nodos de tabla (`Leer publicadas` y `Registrar publicación`) a tu tabla.
+8. **Personaliza tu perfil** (guía: [apartado 11.4](docs/guia-de-instalacion.md#114-personalizar-el-agente-a-tu-perfil-importante)): abre el nodo `Preparar candidatas` y edita el bloque `CONFIG` del principio (rol, temas, tono, longitud, hashtags). Sin esto el agente escribe con un perfil genérico.
+9. **Publica el flujo** (interruptor *Publish/Active*). Al hacerlo, n8n registra el webhook de Telegram.
+10. **Pruébalo.** Manda `/generar` a tu bot.
+
+Para apagar: `infrastructure/stop.bat`. Hay un apagado automático de seguridad a los 30 minutos (`AUTOSTOP_MIN` en `start.bat`; `0` lo desactiva).
+
+## Seguridad
+
+- **Nunca subas** `.env`, `volumes/` ni `backups/`: contienen claves y las credenciales cifradas de n8n. El `.gitignore` ya los excluye.
+- Si mueves `volumes/n8n` a otro equipo, la `N8N_ENCRYPTION_KEY` **tiene que ser la misma**, o n8n no podrá leer las credenciales.
+- n8n se publica solo en `127.0.0.1`; desde fuera se llega únicamente por el túnel de ngrok.
+- La edición del texto y los botones solo responden al chat configurado. El comando `/generar` no filtra por remitente (ver limitaciones).
+
+## Limitaciones conocidas
+
+- Solo hay **una propuesta pendiente** a la vez: los botones de un mensaje antiguo publican la última.
+- Si LinkedIn falla al publicar (por ejemplo, token OAuth caducado), **la propuesta se pierde** y hay que generar otra.
+- `/generar` no comprueba quién lo envía.
+- Las imágenes de Pollinations pueden salir con texto deformado cuando aparecen pantallas.
+- Los modelos Gemini 3.5 de la rotación solo se probaron con fallos simulados; en uso real casi siempre respondió 2.5-flash.
+- Gemini gratis tiene límites por minuto y por día.
+
+## Licencia
+
+[MIT](LICENSE)

@@ -1,0 +1,1846 @@
+{
+  "name": "Agente LinkedIn - Publicaciones",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "5430030d-ce05-4c2d-a0ee-8d2db1c6781e",
+      "name": "Mensaje Telegram (disparador)",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -480,
+        512
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.callback_query ? 'yes' : 'no' }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "yes"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1bb72458-d0d7-4fad-85dc-d1af72ebb85f",
+      "name": "¿Es botón?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.message.text }}",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              },
+              "rightValue": "/generar"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "296edd32-1a77-4149-a8f6-9263729fdd45",
+      "name": "¿Comando /generar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "id": "8a5ddd8e-c3eb-47b6-9079-fd3469f323df",
+      "name": "Juntar feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "TELEGRAM_CHAT_ID",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "📸 Vista previa de la imagen. Abajo tienes el texto completo y los botones para publicar o descartar 👇"
+        }
+      },
+      "id": "15b98541-574b-4a86-a3b0-5e828765dab2",
+      "name": "Enviar preview por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3360,
+        112
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "={{ (() => {\n  const p = $('Guardar propuesta').first().json;\n  const c = $('Preparar candidatas').first().json.candidates.find(x => x.link === p.source_url);\n  const line = '━'.repeat(18);\n  const head = p.source_url\n    ? '📰 ' + p.source_title + '\\n🗓️ ' + (c ? DateTime.fromMillis(Date.parse(c.published)).setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + ' · ' + c.host : 'fecha desconocida') + '\\n🔗 ' + p.source_url\n    : '💡 Consejo general, sin noticia de origen';\n  return '📝 PROPUESTA · ' + $now.setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + '\\n\\n' + head + '\\n🖼️ Imagen: ' + (p.image_source || 'sin imagen') + '\\n\\n' + line + '\\nTEXTO QUE SE PUBLICARÁ\\n' + line + '\\n\\n' + p.post_text + '\\n\\n' + line + '\\n👇 Revisa la fuente y elige';\n})() }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ PUBLICAR",
+                    "additionalFields": {
+                      "callback_data": "publish"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔄 GENERAR OTRA",
+                    "additionalFields": {
+                      "callback_data": "discard"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🛑 FINALIZAR",
+                    "additionalFields": {
+                      "callback_data": "end"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": ""
+        }
+      },
+      "id": "4619cd9e-2569-49bb-88b1-6c7119741e47",
+      "name": "Enviar propuesta (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3600,
+        256
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $('Mensaje Telegram (disparador)').item.json.callback_query.id }}",
+        "additionalFields": {
+          "text": "Recibido ✅"
+        }
+      },
+      "id": "5a1ccdbb-9c6a-4a2d-9146-83f4c89752c3",
+      "name": "Responder pulsación",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        864
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Mensaje Telegram (disparador)').item.json.callback_query.data }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "publish"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ab583209-6e0c-4d74-974a-873346f7928f",
+      "name": "¿Publicar (botón)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Mensaje Telegram (disparador)').item.json.callback_query.data }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "discard"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b8776b99-c63a-4550-97bf-886eaa07bf2f",
+      "name": "¿Generar otra (botón)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "person": "LINKEDIN_PERSON_ID",
+        "text": "={{ $('Leer propuesta').item.json.post_text }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {
+          "visibility": "PUBLIC"
+        }
+      },
+      "id": "e3e8bce5-8c83-4908-974c-3cc50393b2cf",
+      "name": "Publicar en LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        960,
+        624
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "person": "LINKEDIN_PERSON_ID",
+        "text": "={{ $('Leer propuesta').item.json.post_text }}",
+        "additionalFields": {
+          "visibility": "PUBLIC"
+        }
+      },
+      "id": "fa51acc2-2db8-43f0-a80d-96a2831ec3eb",
+      "name": "Publicar LinkedIn (texto)",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        960,
+        800
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "✅ ¡Publicado en tu LinkedIn!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "de6a88dc-5737-4c5b-a695-e23a78a5f056",
+      "name": "Confirmar publicación",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        704
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "RcyNc4esMMoHCVG5",
+          "cachedResultName": "Publicaciones LinkedIn"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm') }}",
+            "titulo": "={{ ($('Leer propuesta').item.json.post_text || '').split('\\n')[0].slice(0,120) }}",
+            "texto": "={{ $('Leer propuesta').item.json.post_text }}",
+            "fuente_imagen": "={{ $('Leer propuesta').item.json.image_source }}",
+            "image_url": "={{ $('Leer propuesta').item.json.image_url }}",
+            "source_title": "={{ $('Leer propuesta').item.json.source_title }}",
+            "source_url": "={{ $('Leer propuesta').item.json.source_url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "titulo",
+              "displayName": "titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "texto",
+              "displayName": "texto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "fuente_imagen",
+              "displayName": "fuente_imagen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "image_url",
+              "displayName": "image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "source_title",
+              "displayName": "source_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "source_url",
+              "displayName": "source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "af915588-97b0-46f3-89c8-901d866c75af",
+      "name": "Registrar publicación",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        704
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "🔄 Propuesta descartada. Genero otra distinta y te la mando en un momento...",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ac27e1a2-992a-4aed-96b6-7679d73be890",
+      "name": "Notificar descarte",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        1040
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "🛑 Bot apagado. He detenido la operación y no se ha publicado nada.\n\n✍️ Escribe /generar cuando quieras volver a activarme y crear una nueva propuesta.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2cb743ba-7624-42c8-9cbf-40c33c71093d",
+      "name": "Finalizar (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        1232
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.pexels.com/v1/search?query={{ encodeURIComponent($('Validar post').first().json.stock_query) }}&per_page=1&orientation=landscape&size=large",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "PEXELS_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fbd7b3f7-6cc3-4092-a076-430684b6c325",
+      "name": "Buscar foto (Pexels)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2400,
+        448
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.has_image ? 'si' : 'no' }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "si"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2b87971-59e0-4c80-aceb-4a068fb60701",
+      "name": "¿Con imagen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.theregister.com/security/headlines.atom",
+        "options": {}
+      },
+      "id": "1c8311c7-b9bc-4974-974b-8edee0a3937e",
+      "name": "Feed Ciber (The Register)",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        448
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIGURACIÓN DEL PERFIL — edita SOLO este bloque para adaptar el agente a ti\n// (es el único sitio: el nodo \"Preparar fuente\" lee estos valores de aquí)\n// ============================================================\nconst CONFIG = {\n  // Quién eres: se usa en los prompts (\"el LinkedIn de un/a ...\")\n  rol: 'una persona profesional de TI especializada en Cloud y DevOps',\n  // Idioma en el que se escriben los posts\n  idioma: 'español',\n  // Temas que te interesan: orientan qué noticia se elige\n  temas: 'cloud, redes, ciberseguridad, herramientas y repositorios populares de GitHub, desarrollo e IA',\n  // Qué priorizar al elegir noticia\n  prioridad: 'vulnerabilidades, incidentes, herramientas y cambios con consecuencias prácticas',\n  // Qué evitar\n  evitar: 'estilo de vida, motor, ciencia general, política, empleo no tecnológico, ofertas, famosos ni contenido patrocinado o comercial',\n  // Tono del texto\n  tono: 'profesional, cercano y directo',\n  // Longitud del post en palabras\n  palabrasMin: 120,\n  palabrasMax: 280,\n  // Nº de hashtags al final (min-max)\n  hashtags: '4-6',\n  // Días máximos de antigüedad de las noticias\n  diasMax: 7,\n  // Temas de reserva cuando no hay ninguna noticia válida\n  pilares: ['un consejo práctico de seguridad informática', 'un truco o herramienta útil para administradores de sistemas', 'una buena práctica de redes o copias de seguridad', 'una reflexión sobre carrera y marca personal en IT'],\n};\n// ============================================================\nconst raw = $input.all().map(i => i.json).filter(n => n && n.title && n.link);\nfunction decode(t) {\n  return String(t || '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"')\n    .replace(/&#0?39;|&apos;/g, \"'\").replace(/&#(\\d+);/g, (m, n) => String.fromCodePoint(+n))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');\n}\nconst BOILER = /^(En (Xataka|Genbeta|Applesfera|Xataka \\w+)[^|]*\\||Imagen(es)?\\s*[:|]|Fotos?\\s*[:|]|V[ií]a\\s*[:|]|-?\\s*La noticia .* fue publicada originalmente)/i;\nfunction clean(html) {\n  const h = String(html || '').replace(/<(script|style|figure|svg)\\b[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<\\/(p|div|li|h[1-6]|blockquote)>|<br\\s*\\/?>/gi, '\\n').replace(/<[^>]+>/g, ' ');\n  return decode(h).split('\\n').map(l => l.replace(/\\s+/g, ' ').trim()).filter(l => l && !BOILER.test(l)).join('\\n');\n}\nconst LIMIT = Date.now() - CONFIG.diasMax * 24 * 3600 * 1000;\nconst byHost = {};\nfor (const n of raw) {\n  const when = Date.parse(n.isoDate || n.pubDate || '');\n  if (when && when < LIMIT) continue;\n  const text = clean(n['content:encoded'] || n.content || n.contentSnippet).slice(0, 8000);\n  if (text.length < 500) continue; // sin texto suficiente no se puede redactar sin inventar\n  const host = (String(n.link).match(/^https?:\\/\\/(?:www\\.)?([^\\/]+)/i) || [])[1] || 'fuente';\n  (byHost[host] = byHost[host] || []).push({ title: decode(n.title).trim(), link: n.link, published: n.isoDate || n.pubDate || '', host, text });\n}\nconst shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };\nconst candidates = shuffle(Object.values(byHost).flatMap(l => shuffle(l).slice(0, 8)));\nconst list = candidates.map((c, i) => `${i + 1}. [${c.host}] ${c.title} — ${c.text.slice(0, 300).replace(/\\s+/g, ' ')}`).join('\\n');\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: `Seleccionas noticias para el LinkedIn de ${CONFIG.rol} que quiere mostrar criterio profesional. Elige la noticia MÁS útil para su audiencia. Temas de interés: ${CONFIG.temas}. Prioriza ${CONFIG.prioridad}. Evita que todo sea IA. No elijas ${CONFIG.evitar}. Responde en index el número de la noticia elegida (empezando en 1). Casi siempre habrá alguna válida: una noticia de tecnología con impacto práctico vale aunque no sea perfecta. Responde 0 solo si absolutamente ninguna trata de tecnología.` }] },\n  contents: [{ role: 'user', parts: [{ text: 'Noticias candidatas:\\n\\n' + (list || '(ninguna)') }] }],\n  generationConfig: { temperature: 0.2, maxOutputTokens: 256, thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json',\n    responseSchema: { type: 'OBJECT', properties: { index: { type: 'INTEGER' } }, required: ['index'] } },\n};\nreturn [{ json: { candidates, gemini_body, config: CONFIG } }];"
+      },
+      "name": "Preparar candidatas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        240
+      ],
+      "id": "629dcbc6-4cec-482d-ba5c-edb8bf381822"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.model }}:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_body) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "name": "Elegir noticia (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": false,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "position": [
+        960,
+        240
+      ],
+      "id": "2c699728-78e9-42df-8a34-c11134afa7cd",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidates = $('Preparar candidatas').first().json.candidates || [];\nlet idx = 0;\ntry { idx = Number(JSON.parse($json.candidates[0].content.parts[0].text).index) || 0; } catch (e) { idx = 0; }\nconst src = candidates[idx - 1] || null;\nconst CONFIG = $('Preparar candidatas').first().json.config;\nconst hoy = $now.toFormat('dd/MM/yyyy');\nconst PILARES = CONFIG.pilares;\nconst system = `Eres el redactor de LinkedIn de ${CONFIG.rol}. Escribes SIEMPRE en ${CONFIG.idioma}, aunque la fuente esté en otro idioma. Tono: ${CONFIG.tono}.\n\nREGLAS DE VERACIDAD (las más importantes):\n- Si hay FUENTE, todo dato, cifra, nombre, versión, fecha, causa, consecuencia y motivación debe aparecer en ella. Nunca añadas datos de tu memoria ni los deduzcas.\n- No exageres: si la fuente dice \"unas decenas de tiendas\", no escribas \"millones\" ni \"masivo\". Si algo no está confirmado en la fuente, dilo así.\n- Los consejos pueden ser conocimiento profesional general, pero no los presentes como parte de la noticia ni afirmes que los recomienda la fuente.\n- Si la fuente da para poco, escribe un post más corto en vez de rellenar.\n- Sin FUENTE, no menciones noticias, empresas, cifras, CVE ni versiones concretas.\n\nFORMATO: TEXTO PLANO, sin Markdown (nada de asteriscos, guiones bajos, backticks ni almohadillas de título). Solo emojis y los hashtags finales. Entre ${CONFIG.palabrasMin} y ${CONFIG.palabrasMax} palabras. Es OBLIGATORIO separar cada línea con saltos de línea reales y dejar una línea en blanco entre bloques; nunca entregues el post en un solo párrafo.\nESTRUCTURA:\n1. Gancho: emoji + pregunta o afirmación directa y fiel a la fuente.\n2. Párrafo corto de contexto (2-3 frases).\n3. Línea en blanco + emoji + encabezado ('Lo que debes saber:', 'Claves de...', 'Riesgos de...').\n4. 2-4 líneas, cada una con un emoji distinto + un punto concreto.\n5. Línea en blanco + encabezado accionable ('✅ Cómo protegerte:', '✅ Cómo aplicarlo:').\n6. 2-4 líneas cortas de consejos accionables, sin viñetas.\n7. Línea en blanco + '❓ Pregunta para ti:' + pregunta abierta.\n8. Línea en blanco + ${CONFIG.hashtags} hashtags temáticos en ${CONFIG.idioma} o inglés. Nunca el nombre de la persona.\n\nimage_prompt: en ${CONFIG.idioma}, 2-3 frases, UNA escena conceptual o metáfora visual relacionada con el tema. Sin personas, rostros, manos ni multitudes. Sin texto, letras, números ni logotipos.\nstock_query: 2-4 palabras en inglés de un objeto tecnológico concreto y literal (ej. 'server room data center', 'network cables switch'), sin metáforas, animales ni deporte.`;\nconst user = src\n  ? `Fecha de hoy: ${hoy}\\n\\nFUENTE\\nTítulo: ${src.title}\\nMedio: ${src.host}\\nPublicada: ${src.published}\\nTexto:\\n${src.text}`\n  : `Fecha de hoy: ${hoy}\\n\\nNo hay FUENTE. Escribe ${PILARES[Math.floor(Math.random() * PILARES.length)]}.`;\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: system }] },\n  contents: [{ role: 'user', parts: [{ text: user }] }],\n  generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json',\n    responseSchema: { type: 'OBJECT', properties: { post_text: { type: 'STRING' }, image_prompt: { type: 'STRING' }, stock_query: { type: 'STRING' } }, required: ['post_text', 'image_prompt', 'stock_query'], propertyOrdering: ['post_text', 'image_prompt', 'stock_query'] } },\n};\nreturn [{ json: { gemini_body, source_title: src ? src.title : '', source_url: src ? src.link : '' } }];"
+      },
+      "name": "Preparar fuente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        240
+      ],
+      "id": "33022aa5-93eb-426b-8831-525a6a3b5e7f"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.model }}:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_body) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "name": "Redactar post (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": false,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "position": [
+        1440,
+        240
+      ],
+      "id": "28580d06-8a72-4840-91ca-b5b5c37c8a2e",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst cand = (res.candidates || [])[0] || {};\nconst raw = ((cand.content || {}).parts || []).map(p => p.text || '').join('');\nlet parsed;\ntry { parsed = JSON.parse(raw); } catch (e) { throw new Error('Gemini devolvió JSON no válido (finishReason=' + cand.finishReason + ')'); }\nlet post_text = String(parsed.post_text || '').replace(/\\*\\*/g, '').trim();\n// Si el modelo devuelve todo en un bloque, se recupera la estructura: cada emoji y los hashtags finales abren línea\nif ((post_text.match(/\\n/g) || []).length < 5) {\n  post_text = post_text.replace(/\\s+(?=\\p{Extended_Pictographic})/gu, '\\n\\n').replace(/\\s+(?=#[^\\s#]+(?:\\s+#[^\\s#]+)*\\s*$)/u, '\\n\\n');\n}\nif (post_text.length < 300 || post_text.includes('\"post_text\"')) throw new Error('Post vacío o mal formado');\nconst styleSuffix = ', ilustración editorial digital, arte conceptual profesional, estilo tecnológico moderno, iluminación cinematográfica suave, composición limpia, sin personas, sin ningún texto, sin letras, sin números ni logotipos';\nconst prompt = String(parsed.image_prompt || 'Escudo digital sobre una red de circuitos').trim().slice(0, 900) + styleSuffix;\nconst seed = Math.floor(Math.random() * 2147483647);\nconst image_url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?model=flux&width=1024&height=1024&seed=' + seed;\nconst f = $('Preparar fuente').first().json;\nreturn [{ json: { post_text, image_url, stock_query: String(parsed.stock_query || 'server room data center').trim().slice(0, 80), source_title: f.source_title, source_url: f.source_url } }];"
+      },
+      "name": "Validar post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        240
+      ],
+      "id": "95fc53cc-4520-4e93-9c89-db560a640729",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.image_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "name": "Generar imagen (Pollinations)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "position": [
+        1920,
+        240
+      ],
+      "id": "5a88e5c0-1e3f-4ac4-8247-dc4a0e416e54",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Pollinations API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $binary.data ? 'ok' : 'fail' }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "ok"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Imagen generada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        240
+      ],
+      "id": "64a1bb7d-4baf-4b3b-90c5-fb77a1ddb435"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.photos?.[0]?.src?.large2x || '' }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "name": "Descargar foto (Pexels)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "position": [
+        2640,
+        448
+      ],
+      "id": "816c8000-0e38-444d-bdd1-a1141a898ff5",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\nconst p = $('Validar post').first().json;\nconst item = $input.first();\nconst b = item.binary && item.binary.data;\nlet image_url = '', image_source = '', image_b64 = '';\nif (b) {\n  image_b64 = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('base64');\n  image_url = p.image_url; image_source = 'pollinations';\n  try {\n    if ($('Descargar foto (Pexels)').isExecuted) { image_url = $('Buscar foto (Pexels)').first().json.photos[0].src.large2x; image_source = 'pexels'; }\n  } catch (e) {}\n}\ns.post_text = p.post_text; s.image_url = image_url; s.image_source = image_source; s.image_b64 = image_b64;\ns.image_mime = b ? b.mimeType : '';\ns.source_title = p.source_title || ''; s.source_url = p.source_url || '';\n// Últimas propuestas, para que GENERAR OTRA no repita noticia\nif (p.source_url) s.recientes = [p.source_url, ...(s.recientes || [])].slice(0, 15);\nreturn [{ json: { post_text: p.post_text, source_title: p.source_title, source_url: p.source_url, image_source, has_image: !!b }, binary: b ? { data: b } : undefined }];"
+      },
+      "name": "Guardar propuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        240
+      ],
+      "id": "7ccf8040-c92b-4c3a-84b4-1d47ff7add24"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.has_image ? 'si' : 'no' }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "si",
+              "id": "018654b5-cda7-4411-9f9d-0898b1bb7f58"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Hay imagen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3120,
+        240
+      ],
+      "id": "6beba7c5-22e8-4850-bdda-8b055d652335"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\nif (!s.post_text) throw new Error('No hay propuesta pendiente');\nconst out = { post_text: s.post_text, image_url: s.image_url || '', image_source: s.image_source || '', has_image: !!s.image_b64, source_title: s.source_title || '', source_url: s.source_url || '' };\nconst binary = s.image_b64 ? { data: { data: s.image_b64, mimeType: s.image_mime || 'image/jpeg', fileName: 'imagen.jpg', fileExtension: 'jpg' } } : undefined;\n// Se vacía para que un segundo clic en PUBLICAR no duplique el post\ndelete s.post_text; delete s.image_b64; delete s.image_url; delete s.image_source; delete s.image_mime; delete s.source_title; delete s.source_url;\nreturn [{ json: out, binary }];"
+      },
+      "name": "Leer propuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        768
+      ],
+      "id": "3a40048c-1a7c-4351-b99f-6fcee44af69e",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "=⚠️ No he podido generar el post tras {{ $json.attempt + 1 }} intentos con varios modelos de Gemini.\nÚltimo error ({{ $json.model }}): {{ $json.reason }}\n\nNo se ha publicado nada. Prueba /generar más tarde.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "dfa1dc24-f71e-4503-b1f4-1ff4672e1f64",
+      "name": "Aviso de fallo (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        480
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "ℹ️ No hay ninguna propuesta pendiente: ya se publicó o caducó. Escribe /generar para crear otra.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Sin propuesta (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        912
+      ],
+      "id": "bc876d9b-b257-480f-ba7f-1597bde6f9e0",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Generar propuesta\nNoticias → Gemini elige → Gemini redacta → imagen → Telegram",
+        "height": 848,
+        "width": 3880
+      },
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -192
+      ],
+      "id": "0ac85aa8-e26b-4525-9f05-9e071d45292d"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Responder a los botones\nPublicar · Generar otra · Finalizar",
+        "height": 720,
+        "width": 1700
+      },
+      "name": "Nota 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        688
+      ],
+      "id": "29672ef2-4ffc-4c86-a47e-b096c5ed9225"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cada vuelta del bucle usa el siguiente modelo: 3 modelos x 2 rondas\nconst MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];\nconst model = MODELS[$runIndex % MODELS.length];\nconst prep = $('Preparar candidatas').first().json;\nconst gemini_body = JSON.parse(JSON.stringify(prep.gemini_body));\n// La lista lleva la antigüedad de cada noticia para priorizar lo último\nconst list = (prep.candidates || []).map((c, i) => {\n  const h = Math.max(0, Math.round((Date.now() - Date.parse(c.published)) / 3600000));\n  return `${i + 1}. [${c.host}] (hace ${Number.isFinite(h) ? h : '?'} h) ${c.title} — ${c.text.slice(0, 300).replace(/\\s+/g, ' ')}`;\n}).join('\\n');\ngemini_body.contents[0].parts[0].text = 'Entre noticias de utilidad parecida, elige SIEMPRE la más reciente; prioriza las de menos de 48 h.\\n\\nNoticias candidatas:\\n\\n' + (list || '(ninguna)');\nif (model.startsWith('gemini-3')) {\n  gemini_body.generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };\n  gemini_body.generationConfig.maxOutputTokens = 1024;\n}\nreturn [{ json: { model, gemini_body } }];"
+      },
+      "id": "58592c65-1fcc-4e2a-8e77-5760cbf6cd48",
+      "name": "Intento (elegir)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json.error;\nconst reason = String((e && (e.description || e.message)) || e || 'respuesta no válida').replace(/\\s*\\[line \\d+\\]/, '').replace(/[_*`\\[\\]]/g, ' ').slice(0, 200);\nconst attempt = $runIndex;\nreturn [{ json: { attempt, retry: attempt < 5, wait: attempt === 2 ? 30 : 2, model: $('Intento (elegir)').last().json.model, reason } }];"
+      },
+      "id": "098d0fb6-bb9c-476d-b0f9-27fcb69d273c",
+      "name": "Fallo (elegir)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "r1",
+              "leftValue": "={{ $json.retry }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "598371a8-f280-4ce7-b679-7a0c2f1aaf37",
+      "name": "¿Reintentar (elegir)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1088,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.wait }}"
+      },
+      "id": "b5d77d18-8f7a-4aa3-bf28-9e9c4ed4ed98",
+      "name": "Pausa (elegir)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cada vuelta del bucle usa el siguiente modelo: 3 modelos x 2 rondas\nconst MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];\nconst model = MODELS[$runIndex % MODELS.length];\nconst gemini_body = JSON.parse(JSON.stringify($('Preparar fuente').first().json.gemini_body));\ngemini_body.systemInstruction.parts[0].text += \"\\n\\nVERSIONES CORREGIDAS: si la fuente dice que son vulnerables las versiones anteriores a X, escribe 'actualiza a la versión X o posterior'. Nunca escribas 'una versión posterior a X', porque X ya está corregida.\";\nif (model.startsWith('gemini-3')) {\n  gemini_body.generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };\n  gemini_body.generationConfig.maxOutputTokens = 4096;\n}\nreturn [{ json: { model, gemini_body } }];"
+      },
+      "id": "c449b1af-10ef-4a00-bdb6-69ea3fcb8773",
+      "name": "Intento (redactar)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json.error;\nconst reason = String((e && (e.description || e.message)) || e || 'respuesta no válida').replace(/\\s*\\[line \\d+\\]/, '').replace(/[_*`\\[\\]]/g, ' ').slice(0, 200);\nconst attempt = $runIndex;\nreturn [{ json: { attempt, retry: attempt < 5, wait: attempt === 2 ? 30 : 2, model: $('Intento (redactar)').last().json.model, reason } }];"
+      },
+      "id": "09cccae9-3d14-4866-9b00-9a3c656fe41a",
+      "name": "Fallo (redactar)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "r2",
+              "leftValue": "={{ $json.retry }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "c3db9ff7-82ba-4d7c-974f-553707439190",
+      "name": "¿Reintentar (redactar)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.wait }}"
+      },
+      "id": "d3ac1d42-92f7-42d7-81eb-8abe7ec915ad",
+      "name": "Pausa (redactar)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "RcyNc4esMMoHCVG5"
+        },
+        "returnAll": true
+      },
+      "id": "d7435df6-7a3e-4a57-b3a5-20b2cc41a8d0",
+      "name": "Leer publicadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        64
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Quita lo ya publicado o propuesto hace poco y se queda con lo reciente (72 h; si hay poco, 7 días)\nconst norm = u => String(u || '').split(/[?#]/)[0].replace(/\\/+$/, '');\nconst seen = new Set([\n  ...$('Leer publicadas').all().map(i => i.json.source_url),\n  ...($getWorkflowStaticData('global').recientes || []),\n].map(norm).filter(Boolean));\nconst when = i => Date.parse(i.json.isoDate || i.json.pubDate || '') || 0;\nconst fresh = $('Juntar feeds').all().filter(i => i.json.link && !seen.has(norm(i.json.link))).sort((a, b) => when(b) - when(a));\nconst within = h => fresh.filter(i => when(i) >= Date.now() - h * 3600 * 1000);\nlet pool = within(72);\nif (pool.length < 8) pool = within(168);\nconst count = {};\nreturn pool.filter(i => {\n  const host = String(i.json.link).split('/')[2];\n  count[host] = (count[host] || 0) + 1;\n  return count[host] <= 8;\n}).map(i => ({ json: i.json }));"
+      },
+      "id": "de6cdc98-01a4-480e-acc7-ee85380563dd",
+      "name": "Descartar publicadas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        64
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.arstechnica.com/arstechnica/index",
+        "options": {}
+      },
+      "id": "8e14b0f3-2cbc-420c-901c-416a4fef0820",
+      "name": "Feed Ars Technica",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        720
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://aws.amazon.com/blogs/aws/feed/",
+        "options": {}
+      },
+      "id": "839ab1fd-f949-4047-8d3a-99bf9ad066f9",
+      "name": "Feed AWS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        992
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://github.blog/feed/",
+        "options": {}
+      },
+      "id": "9a55f32c-34fa-431c-b839-9d9463d3878d",
+      "name": "Feed GitHub",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        1168
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Responder a un mensaje del bot con el texto corregido sustituye el de la propuesta pendiente\nconst m = $input.first().json.message || {};\n// Solo el dueño y solo respuestas a mensajes del bot; lo demás se ignora\nif (String(m.chat && m.chat.id) !== 'TELEGRAM_CHAT_ID' || !(m.reply_to_message && m.reply_to_message.from && m.reply_to_message.from.is_bot) || !m.text) return [];\nlet text = m.text.trim();\n// Si se ha copiado el mensaje entero, se queda solo con el post\nconst parts = text.split(/━{5,}/);\nif (parts.length >= 4) text = parts[2].trim();\nconst s = $getWorkflowStaticData('global');\nif (!s.post_text) return [{ json: { ok: false, msg: 'No hay ninguna propuesta pendiente. Escribe /generar.' } }];\nif (text.length < 200) return [{ json: { ok: false, msg: 'Ese texto es muy corto. Responde con el post completo ya corregido; la propuesta no ha cambiado.' } }];\nif (text.length > 3000) return [{ json: { ok: false, msg: 'LinkedIn admite hasta 3000 caracteres. La propuesta no ha cambiado.' } }];\ns.post_text = text;\nreturn [{ json: { ok: true, msg: '✏️ TEXTO ACTUALIZADO\\n\\n' + text + '\\n\\n👇 Esto es lo que se publicará' } }];"
+      },
+      "id": "7431e17a-0b8d-47bd-b823-9f670d6c41e7",
+      "name": "Aplicar texto editado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e1",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "db8bf0a7-ce35-483b-a74b-a59a4f383c58",
+      "name": "¿Texto válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "={{ $json.msg }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ PUBLICAR",
+                    "additionalFields": {
+                      "callback_data": "publish"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔄 GENERAR OTRA",
+                    "additionalFields": {
+                      "callback_data": "discard"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🛑 FINALIZAR",
+                    "additionalFields": {
+                      "callback_data": "end"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": ""
+        }
+      },
+      "id": "e72d98e9-406f-4fc9-812b-102136d3d64a",
+      "name": "Confirmar edición (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        1360
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID",
+        "text": "={{ $json.msg }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": ""
+        }
+      },
+      "id": "c6fc644b-a362-42c2-bc41-c3e320aa5e5d",
+      "name": "Edición no aplicada (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        1536
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Mensaje Telegram (disparador)": {
+      "main": [
+        [
+          {
+            "node": "¿Es botón?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es botón?": {
+      "main": [
+        [
+          {
+            "node": "Responder pulsación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Comando /generar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Comando /generar?": {
+      "main": [
+        [
+          {
+            "node": "Feed Ciber (The Register)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feed Ars Technica",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feed AWS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feed GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aplicar texto editado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir noticia (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Preparar fuente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallo (elegir)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactar post (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Validar post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallo (redactar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar post": {
+      "main": [
+        [
+          {
+            "node": "Generar imagen (Pollinations)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallo (redactar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar imagen (Pollinations)": {
+      "main": [
+        [
+          {
+            "node": "¿Imagen generada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Imagen generada?": {
+      "main": [
+        [
+          {
+            "node": "Guardar propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar foto (Pexels)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar foto (Pexels)": {
+      "main": [
+        [
+          {
+            "node": "Descargar foto (Pexels)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar foto (Pexels)": {
+      "main": [
+        [
+          {
+            "node": "Guardar propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar propuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Hay imagen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay imagen?": {
+      "main": [
+        [
+          {
+            "node": "Enviar preview por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar propuesta (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar preview por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Enviar propuesta (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder pulsación": {
+      "main": [
+        [
+          {
+            "node": "¿Publicar (botón)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Publicar (botón)?": {
+      "main": [
+        [
+          {
+            "node": "Leer propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Generar otra (botón)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer propuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Con imagen?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sin propuesta (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Con imagen?": {
+      "main": [
+        [
+          {
+            "node": "Publicar en LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publicar LinkedIn (texto)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar en LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Confirmar publicación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar LinkedIn (texto)": {
+      "main": [
+        [
+          {
+            "node": "Confirmar publicación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar publicación": {
+      "main": [
+        [
+          {
+            "node": "Registrar publicación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Generar otra (botón)?": {
+      "main": [
+        [
+          {
+            "node": "Notificar descarte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalizar (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar descarte": {
+      "main": [
+        [
+          {
+            "node": "Feed Ciber (The Register)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feed Ars Technica",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feed AWS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feed GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar candidatas": {
+      "main": [
+        [
+          {
+            "node": "Intento (elegir)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intento (elegir)": {
+      "main": [
+        [
+          {
+            "node": "Elegir noticia (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallo (elegir)": {
+      "main": [
+        [
+          {
+            "node": "¿Reintentar (elegir)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Reintentar (elegir)?": {
+      "main": [
+        [
+          {
+            "node": "Pausa (elegir)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso de fallo (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa (elegir)": {
+      "main": [
+        [
+          {
+            "node": "Intento (elegir)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar fuente": {
+      "main": [
+        [
+          {
+            "node": "Intento (redactar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intento (redactar)": {
+      "main": [
+        [
+          {
+            "node": "Redactar post (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallo (redactar)": {
+      "main": [
+        [
+          {
+            "node": "¿Reintentar (redactar)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Reintentar (redactar)?": {
+      "main": [
+        [
+          {
+            "node": "Pausa (redactar)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso de fallo (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa (redactar)": {
+      "main": [
+        [
+          {
+            "node": "Intento (redactar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar feeds": {
+      "main": [
+        [
+          {
+            "node": "Leer publicadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer publicadas": {
+      "main": [
+        [
+          {
+            "node": "Descartar publicadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descartar publicadas": {
+      "main": [
+        [
+          {
+            "node": "Preparar candidatas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feed Ciber (The Register)": {
+      "main": [
+        [
+          {
+            "node": "Juntar feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feed Ars Technica": {
+      "main": [
+        [
+          {
+            "node": "Juntar feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Feed AWS": {
+      "main": [
+        [
+          {
+            "node": "Juntar feeds",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Feed GitHub": {
+      "main": [
+        [
+          {
+            "node": "Juntar feeds",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Aplicar texto editado": {
+      "main": [
+        [
+          {
+            "node": "¿Texto válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Texto válido?": {
+      "main": [
+        [
+          {
+            "node": "Confirmar edición (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edición no aplicada (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "active": false
+}

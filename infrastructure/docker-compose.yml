@@ -1,0 +1,130 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: ia-local-n8n
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    # n8n solo es accesible desde este equipo (127.0.0.1). Desde fuera entra por el túnel ngrok.
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      - TZ=${TZ}
+      - N8N_PROXY_HOPS=1
+      - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE}
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - WEBHOOK_URL=${WEBHOOK_URL:-}
+      - NODE_FUNCTION_ALLOW_BUILTIN=fs,path
+    volumes:
+      - ${N8N_DATA_PATH}:/home/node/.n8n
+      - ../knowledge:/data/knowledge:ro
+      - ../docs:/data/docs:ro
+      - ../projects:/data/projects:ro
+    networks:
+      - ia-local-network
+  portainer:
+    image: portainer/portainer-ce:2.45.3
+    container_name: ia-local-portainer
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks:
+      - ia-local-network
+
+
+  # Túnel ngrok que expone n8n en tu dominio fijo. Se levanta y se apaga junto a n8n.
+  # Reenvía al contenedor de n8n (n8n:5678) por la red interna.
+  # IMPORTANTE: el plan gratuito de ngrok solo permite 1 sesión a la vez:
+  # NO ejecutes "ngrok http" a mano mientras uses este contenedor.
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: ia-local-ngrok
+    restart: unless-stopped
+    command: http n8n:5678 --url=${WEBHOOK_URL}
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    depends_on:
+      - n8n
+    networks:
+      - ia-local-network
+
+  # --- Monitorización con histórico (Prometheus + Grafana + cAdvisor) ---
+  # cAdvisor mide CPU/RAM/red/disco de cada contenedor. Sin puertos publicados.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.60.6
+    container_name: ia-local-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      # Solo CPU, memoria y red: el recuento de uso de disco recorre /var/lib/docker y consumía >1 núcleo.
+      - --disable_metrics=disk,diskIO,percpu,sched,process,hugetlb,referenced_memory,cpu_topology,resctrl,advtcp,tcp,udp,cpuLoad,oom_event,memory_numa
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      - ia-local-network
+
+  # Prometheus guarda las métricas 30 días. Solo accesible desde este PC.
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    container_name: ia-local-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - cadvisor
+    networks:
+      - ia-local-network
+
+  # Grafana: paneles. Solo accesible desde este PC. Contraseña en .env (GRAFANA_ADMIN_PASSWORD).
+  grafana:
+    image: grafana/grafana:13.2.4
+    container_name: ia-local-grafana
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - ia-local-network
+
+networks:
+  ia-local-network:
+    name: ia-local-network
+    driver: bridge
+volumes:
+  # Volumen creado fuera de Compose (por eso "external"). start.bat lo crea si no existe,
+  # asi tambien arranca en un PC nuevo.
+  portainer_data:
+    external: true
+  prometheus_data:
+  grafana_data:
