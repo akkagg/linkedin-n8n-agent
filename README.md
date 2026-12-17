@@ -37,7 +37,7 @@ flowchart LR
 |---|---|
 | `infrastructure/` | `docker-compose.yml` (n8n, ngrok, Portainer, cAdvisor, Prometheus y Grafana), `.env.example`, scripts `.bat` y configuración de monitorización |
 | `workflows/agente-linkedin.json` | El flujo de n8n, listo para importar (con marcadores en lugar de datos personales) |
-| `docs/` | Guía de instalación (APIs y credenciales), manual de uso, arquitectura y errores y soluciones |
+| `docs/` | Guía de instalación (APIs y credenciales), manual de uso, arquitectura y errores y soluciones (incluye red, puertos y firewall) |
 
 ## Requisitos
 
@@ -82,7 +82,7 @@ Para apagar: `infrastructure/stop.bat`. Hay un apagado automático de seguridad 
 
 - **Nunca subas** `.env`, `volumes/` ni `backups/`: contienen claves y las credenciales cifradas de n8n. El `.gitignore` ya los excluye.
 - Si mueves `volumes/n8n` a otro equipo, la `N8N_ENCRYPTION_KEY` **tiene que ser la misma**, o n8n no podrá leer las credenciales.
-- n8n se publica solo en `127.0.0.1`; desde fuera se llega únicamente por el túnel de ngrok.
+- n8n, Portainer, Prometheus y Grafana se publican solo en `127.0.0.1`; desde fuera se llega únicamente por el túnel de ngrok (conexión saliente: no hay que abrir puertos ni desactivar el firewall). Detalle y diagnóstico de red en [Errores y soluciones](docs/errores-y-soluciones.md#a-red-puertos-y-firewall).
 - La edición del texto y los botones solo responden al chat configurado. El comando `/generar` no filtra por remitente (ver limitaciones).
 
 ## Limitaciones conocidas
