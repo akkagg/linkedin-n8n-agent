@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurador del agente de LinkedIn</title>
+<meta name="description" content="Responde unas preguntas, pega tus claves y descarga el agente de LinkedIn para n8n ya configurado. Todo ocurre en tu navegador.">
+<style>
+:root{
+  --paper:#e9edf0; --paper2:#dfe5ea; --card:#ffffff; --ink:#0f1722; --ink2:#2a3547; --muted:#5a6678;
+  --line:#cfd7de; --line2:#b6c1cb; --signal:#2751e6; --signal-d:#1a3bb8; --signal-t:#e8eeff;
+  --ok:#0f7a52; --ok-t:#e4f5ec; --warn:#a4560a; --warn-t:#fdf0dc; --bad:#b3261e; --bad-t:#fde8e6;
+  --ok-b:#b7e1cc; --ok-x:#0a5a3d; --warn-b:#f1d4a3; --warn-x:#7a3f06; --bad-b:#f3bdb8; --bad-x:#8b1c15; --info-b:#c7d4fb; --info-x:#1a3bb8;
+  --on-ink:#fff; --on-sig:#fff; --dots:#aeb9c4; --codebg:rgba(15,23,34,.07); color-scheme:light;
+  --display:"Bahnschrift","Segoe UI Variable Display","Avenir Next Condensed","Avenir Next","Helvetica Neue","Arial Narrow",Arial,sans-serif;
+  --text:"Segoe UI Variable Text","Segoe UI","Avenir Next","Helvetica Neue",Roboto,Arial,sans-serif;
+  --mono:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+
+:root[data-theme=dark]{
+  --paper:#0d131a; --paper2:#111a23; --card:#161f29; --ink:#e9eef4; --ink2:#c2ccd7; --muted:#8c99a9;
+  --line:#243140; --line2:#364759; --signal:#6f8dff; --signal-d:#9bb2ff; --signal-t:#18234a;
+  --ok:#4cc38a; --ok-t:#10261c; --warn:#e3a553; --warn-t:#2a2012; --bad:#f0827a; --bad-t:#2d1715;
+  --ok-b:#1f5640; --ok-x:#8fe0b9; --warn-b:#5b4220; --warn-x:#f0c88a; --bad-b:#63302b; --bad-x:#f7b0aa; --info-b:#2d3f80; --info-x:#b4c5ff;
+  --on-ink:#0d131a; --on-sig:#0b1226; --dots:#2b3948; --codebg:rgba(233,238,244,.1); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.55 var(--text);min-height:100vh}
+a{color:var(--signal-d)}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px;border-radius:6px}
+button{font:inherit;cursor:pointer}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(18px,4vw,48px);border-bottom:1px solid var(--line);background:var(--paper)}
+.bar b{font:700 19px/1 var(--display);letter-spacing:.2px}
+.bar .note{color:var(--muted);font-size:14px;margin-left:auto}
+#screen [tabindex="-1"]:focus{outline:none}
+.theme{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:1.5px solid var(--line2);border-radius:999px;padding:8px 14px 8px 12px;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s,border-color .2s}
+.theme:hover{border-color:var(--signal)}
+.theme .sun{display:none}
+:root[data-theme=dark] .theme .sun{display:inline}
+:root[data-theme=dark] .theme .moon{display:none}
+@media (max-width:640px){.bar .note{display:none}.bar{justify-content:space-between}.theme .tl{display:none}.theme{padding:9px}.tl2{font-size:13px}}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.78fr);min-height:calc(100vh - 62px)}
+@media (max-width:960px){.stage{grid-template-columns:1fr}}
+.flow{padding:clamp(22px,4vw,56px) clamp(18px,5vw,72px) 56px;max-width:860px;width:100%}
+.prog{display:flex;gap:4px;margin:0 0 30px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background .3s}
+.prog i.on{background:var(--ink)}
+.prog i.cur{background:var(--signal)}
+.count{color:var(--muted);font-size:14px;margin:0 0 10px}
+h1,h2{font-family:var(--display);font-weight:700;letter-spacing:-.015em;line-height:1.08;margin:0 0 12px}
+h1{font-size:clamp(34px,5.4vw,58px)}
+h2{font-size:clamp(28px,3.8vw,42px)}
+.lead{color:var(--ink2);font-size:18px;max-width:58ch;margin:0 0 26px}
+.help{color:var(--muted);max-width:60ch;margin:0 0 24px}
+.screen{animation:enter .28s ease-out}
+@keyframes enter{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.opts{display:grid;gap:10px;margin:0 0 8px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:620px){.opts.two{grid-template-columns:1fr}}
+.opt{position:relative;display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--line2)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .mk{flex:none;width:20px;height:20px;margin-top:2px;border:1.5px solid var(--line2);background:var(--card);display:grid;place-items:center;transition:.15s}
+.opt.single .mk{border-radius:50%}
+.opt.multi .mk{border-radius:5px}
+.opt .mk::after{content:"";width:10px;height:10px;background:var(--signal);transform:scale(0);transition:transform .15s}
+.opt.single .mk::after{border-radius:50%}
+.opt.multi .mk::after{border-radius:2px}
+.opt.on{border-color:var(--signal);background:var(--signal-t)}
+.opt.on .mk{border-color:var(--signal)}
+.opt.on .mk::after{transform:scale(1)}
+.opt:has(input:focus-visible){outline:3px solid var(--signal);outline-offset:2px}
+.opt.dis{opacity:.5;cursor:not-allowed}
+.opt b{display:block;font-weight:650;line-height:1.3}
+.opt small{display:block;color:var(--muted);font-size:14.5px;line-height:1.4;margin-top:2px}
+.group{margin:0 0 30px}
+.group>h3{font:650 17px/1.3 var(--text);margin:0 0 4px}
+.group>p{margin:0 0 12px;color:var(--muted);font-size:15px}
+.seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--card);flex-wrap:wrap}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:10px 16px;border-right:1px solid var(--line);font-size:15px;white-space:nowrap}
+.seg label:last-child span{border-right:0}
+.seg input:checked+span{background:var(--ink);color:var(--on-ink)}
+.seg input:focus-visible+span{outline:3px solid var(--signal);outline-offset:-3px}
+select,input[type=text],input[type=password]{width:100%;background:var(--card);border:1.5px solid var(--line2);border-radius:9px;padding:11px 13px;font:inherit;color:var(--ink);transition:border-color .15s}
+select:focus,input:focus{border-color:var(--signal);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--signal) 22%,transparent)}
+input.bad{border-color:var(--bad)}
+input.fine{border-color:var(--ok)}
+label.fld{display:block;margin:0 0 18px}
+label.fld>span{display:block;font-weight:650;font-size:15px;margin-bottom:6px}
+label.fld>small{display:block;color:var(--muted);font-size:14px;margin-top:5px}
+.keyrow{display:flex;gap:8px}
+.keyrow input{flex:1;font-family:var(--mono);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:12px 22px;font-weight:650;background:var(--ink);color:var(--on-ink);transition:background .15s,transform .1s}
+.btn:hover{background:var(--ink2)}
+.btn:active{transform:translateY(1px)}
+.btn.sig{background:var(--signal)}
+.btn.sig:hover{background:var(--signal-d)}
+.btn.line{background:transparent;color:var(--ink);border:1.5px solid var(--line2)}
+.btn.line:hover{background:var(--card)}
+.btn.sm{padding:9px 14px;font-size:14.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.text{background:none;color:var(--muted);padding:12px 6px;font-weight:550}
+.btn.text:hover{color:var(--ink);background:none;text-decoration:underline}
+.nav{display:flex;align-items:center;gap:12px;margin-top:30px;flex-wrap:wrap}
+.nav .sp{flex:1}
+.how{border:1.5px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 22px}
+.how summary{cursor:pointer;padding:12px 16px;font-weight:650}
+.how ol{margin:0;padding:0 18px 14px 38px;color:var(--ink2)}
+.how li{margin:6px 0}
+.msg{padding:10px 13px;border-radius:9px;font-size:14.5px;margin:10px 0 0;border:1px solid transparent}
+.msg.ok{background:var(--ok-t);border-color:var(--ok-b);color:var(--ok-x)}
+.msg.warn{background:var(--warn-t);border-color:var(--warn-b);color:var(--warn-x)}
+.msg.bad{background:var(--bad-t);border-color:var(--bad-b);color:var(--bad-x)}
+.msg.info{background:var(--signal-t);border-color:var(--info-b);color:var(--info-x)}
+.safe{display:flex;gap:10px;align-items:flex-start;background:var(--ok-t);border:1px solid var(--ok-b);border-radius:10px;padding:12px 14px;margin:0 0 22px;color:var(--ok-x);font-size:15px}
+.skip{margin-top:6px}
+code,.mono{font-family:var(--mono);font-size:.9em;background:var(--codebg);padding:1px 6px;border-radius:5px;word-break:break-all}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 26px}
+.sumgrid div{background:var(--card);padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.sumgrid small{display:block;color:var(--muted);font-size:13px}
+.sumgrid b{font-weight:650}
+.todo{list-style:none;counter-reset:s;padding:0;margin:0 0 24px}
+.todo li{counter-increment:s;position:relative;padding:12px 0 12px 44px;border-top:1px solid var(--line)}
+.todo li::before{content:counter(s);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-weight:700;font-size:14px}
+.todo li.later::before{background:var(--line2);color:var(--ink)}
+.promptbox{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14.5px;color:var(--ink2);max-height:280px;overflow:auto}
+
+/* ===== Flujo (lado derecho): el lienzo de n8n ===== */
+.canvas{position:relative;background-color:var(--paper2);background-image:radial-gradient(circle,var(--dots) 1.2px,transparent 1.4px);background-size:22px 22px;border-left:1px solid var(--line)}
+@media (max-width:960px){.canvas{border-left:0;border-top:1px solid var(--line)}}
+.canvas-in{position:sticky;top:0;padding:clamp(22px,3vw,40px) clamp(18px,3vw,44px);max-height:100vh;overflow:auto}
+@media (max-width:960px){.canvas-in{position:static;max-height:none}}
+.canvas h3{font:700 18px/1.2 var(--display);margin:0 0 4px}
+.canvas p.s{margin:0 0 22px;color:var(--muted);font-size:14.5px}
+.nodes{list-style:none;margin:0;padding:0}
+.node{position:relative;display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line2);border-radius:12px;padding:10px 14px 10px 10px;transition:border-color .25s,box-shadow .25s,transform .25s}
+.node .ic{flex:none;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font:700 13px var(--mono);color:var(--on-sig);background:var(--muted);transition:background .3s}
+.node .tx{min-width:0}
+.node .tx b{display:block;font-size:15px;line-height:1.25}
+.node .tx small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.node .tx small.mono{font:12.5px var(--mono);background:none;padding:0}
+.node.ready{border-color:var(--ink)}
+.node.ready .ic{background:var(--ink)}
+.node.here{border-color:var(--signal);box-shadow:0 0 0 4px color-mix(in srgb,var(--signal) 20%,transparent);transform:translateX(-4px)}
+.node.here .ic{background:var(--signal)}
+.node .port{position:absolute;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--card);border:2px solid var(--line2)}
+.node .port.t{top:-6px}.node .port.b{bottom:-6px}
+.node.ready .port{border-color:var(--ink)}
+.node.here .port{border-color:var(--signal)}
+.wire{position:relative;height:26px;margin:0}
+.wire::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line2)}
+.wire.live::before{background:var(--ink)}
+.wire.live::after{content:"";position:absolute;left:50%;top:0;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--signal);opacity:0}
+.wire.go::after{animation:pulse .7s ease-in forwards}
+@keyframes pulse{0%{top:0;opacity:1}100%{top:100%;opacity:0}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,24px);background:var(--ink);color:var(--on-ink);padding:11px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:10;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('cfg-tema');}catch(e){}
+if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
+document.documentElement.setAttribute('data-theme',t);})();
+</script>
+</head>
+<body>
+<div class="bar"><b>Configurador del agente de LinkedIn</b><span class="note">Todo se queda en tu navegador. Solo se contacta con Telegram o Google si pulsas «Comprobar».</span><button type="button" class="theme" id="theme" aria-label="Cambiar entre modo claro y oscuro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><span class="tl">Modo oscuro</span></button><button type="button" class="theme" id="wipe" title="Borra las respuestas que este navegador ha guardado"><span class="tl2">Borrar lo guardado</span></button></div>
+<div class="stage">
+  <main class="flow"><div class="prog" id="prog" aria-hidden="true"></div><div id="screen" aria-live="polite"></div></main>
+  <aside class="canvas" aria-label="Tu flujo en n8n"><div class="canvas-in">
+    <h3>Tu flujo en n8n</h3>
+    <p class="s">Cada respuesta que das se coloca en su nodo. Así se ve lo que vas a instalar.</p>
+    <ul class="nodes" id="nodes"></ul>
+  </div></aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="base-workflow">{"name":"Agente LinkedIn - Publicaciones","nodes":[{"parameters":{"updates":["message","callback_query"],"additionalFields":{}},"id":"5430030d-ce05-4c2d-a0ee-8d2db1c6781e","name":"Mensaje Telegram (disparador)","type":"n8n-nodes-base.telegramTrigger","typeVersion":1.3,"position":[-480,512],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"conditions":{"options":{"caseSensitive":true,"leftValue":"","typeValidation":"loose","version":1},"conditions":[{"leftValue":"={{ $json.callback_query ? 'yes' : 'no' }}","operator":{"type":"string","operation":"equals"},"rightValue":"yes"}],"combinator":"and"},"options":{}},"id":"1bb72458-d0d7-4fad-85dc-d1af72ebb85f","name":"¿Es botón?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[-240,512]},{"parameters":{"conditions":{"options":{"caseSensitive":false,"leftValue":"","typeValidation":"loose","version":1},"conditions":[{"leftValue":"={{ $json.message.text }}","operator":{"type":"string","operation":"startsWith"},"rightValue":"/generar"}],"combinator":"and"},"options":{}},"id":"296edd32-1a77-4149-a8f6-9263729fdd45","name":"¿Comando /generar?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[0,240]},{"parameters":{"numberInputs":8},"id":"8a5ddd8e-c3eb-47b6-9079-fd3469f323df","name":"Juntar feeds","type":"n8n-nodes-base.merge","typeVersion":3.2,"position":[480,240]},{"parameters":{"operation":"sendPhoto","chatId":"TELEGRAM_CHAT_ID","binaryData":true,"additionalFields":{"caption":"📸 Vista previa de la imagen. Abajo tienes el texto completo y los botones para publicar o descartar 👇"}},"id":"15b98541-574b-4a86-a3b0-5e828765dab2","name":"Enviar preview por Telegram","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[3360,112],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"={{ (() => {\n  const p = $('Guardar propuesta').first().json;\n  const c = $('Preparar candidatas').first().json.candidates.find(x => x.link === p.source_url);\n  const line = '━'.repeat(18);\n  const head = p.source_url\n    ? '📰 ' + p.source_title + '\\n🗓️ ' + (c ? DateTime.fromMillis(Date.parse(c.published)).setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + ' · ' + c.host : 'fecha desconocida') + '\\n🔗 ' + p.source_url\n    : '💡 Consejo general, sin noticia de origen';\n  return '📝 PROPUESTA · ' + $now.setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + '\\n\\n' + head + '\\n🖼️ Imagen: ' + (p.image_source || 'sin imagen') + '\\n\\n' + line + '\\nTEXTO QUE SE PUBLICARÁ\\n' + line + '\\n\\n' + p.post_text + '\\n\\n' + line + '\\n👇 Revisa la fuente y elige';\n})() }}","replyMarkup":"inlineKeyboard","inlineKeyboard":{"rows":[{"row":{"buttons":[{"text":"✅ PUBLICAR","additionalFields":{"callback_data":"publish"}}]}},{"row":{"buttons":[{"text":"🔄 GENERAR OTRA","additionalFields":{"callback_data":"discard"}}]}},{"row":{"buttons":[{"text":"🛑 FINALIZAR","additionalFields":{"callback_data":"end"}}]}}]},"additionalFields":{"appendAttribution":false,"parse_mode":""}},"id":"4619cd9e-2569-49bb-88b1-6c7119741e47","name":"Enviar propuesta (Telegram)","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[3600,256],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"resource":"callback","queryId":"={{ $('Mensaje Telegram (disparador)').item.json.callback_query.id }}","additionalFields":{"text":"Recibido ✅"}},"id":"5a1ccdbb-9c6a-4a2d-9146-83f4c89752c3","name":"Responder pulsación","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[0,864],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"conditions":{"options":{"caseSensitive":true,"leftValue":"","typeValidation":"loose","version":1},"conditions":[{"leftValue":"={{ $('Mensaje Telegram (disparador)').item.json.callback_query.data }}","operator":{"type":"string","operation":"equals"},"rightValue":"publish"}],"combinator":"and"},"options":{}},"id":"ab583209-6e0c-4d74-974a-873346f7928f","name":"¿Publicar (botón)?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[240,864]},{"parameters":{"conditions":{"options":{"caseSensitive":true,"leftValue":"","typeValidation":"loose","version":1},"conditions":[{"leftValue":"={{ $('Mensaje Telegram (disparador)').item.json.callback_query.data }}","operator":{"type":"string","operation":"equals"},"rightValue":"discard"}],"combinator":"and"},"options":{}},"id":"b8776b99-c63a-4550-97bf-886eaa07bf2f","name":"¿Generar otra (botón)?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[480,1088]},{"parameters":{"person":"LINKEDIN_PERSON_ID","text":"={{ $('Leer propuesta').item.json.post_text }}","shareMediaCategory":"IMAGE","additionalFields":{"visibility":"PUBLIC"}},"id":"e3e8bce5-8c83-4908-974c-3cc50393b2cf","name":"Publicar en LinkedIn","type":"n8n-nodes-base.linkedIn","typeVersion":1,"position":[960,624],"credentials":{"linkedInOAuth2Api":{"name":"LinkedIn account"}}},{"parameters":{"person":"LINKEDIN_PERSON_ID","text":"={{ $('Leer propuesta').item.json.post_text }}","additionalFields":{"visibility":"PUBLIC"}},"id":"fa51acc2-2db8-43f0-a80d-96a2831ec3eb","name":"Publicar LinkedIn (texto)","type":"n8n-nodes-base.linkedIn","typeVersion":1,"position":[960,800],"credentials":{"linkedInOAuth2Api":{"name":"LinkedIn account"}}},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"✅ ¡Publicado en tu LinkedIn!","additionalFields":{"appendAttribution":false}},"id":"de6a88dc-5737-4c5b-a695-e23a78a5f056","name":"Confirmar publicación","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[1200,704],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"dataTableId":{"__rl":true,"mode":"id","value":"RcyNc4esMMoHCVG5","cachedResultName":"Publicaciones LinkedIn"},"columns":{"mappingMode":"defineBelow","value":{"fecha":"={{ $now.setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm') }}","titulo":"={{ ($('Leer propuesta').item.json.post_text || '').split('\\n')[0].slice(0,120) }}","texto":"={{ $('Leer propuesta').item.json.post_text }}","fuente_imagen":"={{ $('Leer propuesta').item.json.image_source }}","image_url":"={{ $('Leer propuesta').item.json.image_url }}","source_title":"={{ $('Leer propuesta').item.json.source_title }}","source_url":"={{ $('Leer propuesta').item.json.source_url }}"},"matchingColumns":[],"schema":[{"id":"fecha","displayName":"fecha","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false},{"id":"titulo","displayName":"titulo","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false},{"id":"texto","displayName":"texto","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false},{"id":"fuente_imagen","displayName":"fuente_imagen","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false},{"id":"image_url","displayName":"image_url","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false},{"id":"source_title","displayName":"source_title","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false},{"id":"source_url","displayName":"source_url","required":false,"defaultMatch":false,"display":true,"type":"string","readOnly":false,"removed":false}],"attemptToConvertTypes":false,"convertFieldsToString":false},"options":{}},"id":"af915588-97b0-46f3-89c8-901d866c75af","name":"Registrar publicación","type":"n8n-nodes-base.dataTable","typeVersion":1.1,"position":[1440,704],"onError":"continueRegularOutput"},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"🔄 Propuesta descartada. Genero otra distinta y te la mando en un momento...","additionalFields":{"appendAttribution":false}},"id":"ac27e1a2-992a-4aed-96b6-7679d73be890","name":"Notificar descarte","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[720,1040],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"🛑 Bot apagado. He detenido la operación y no se ha publicado nada.\n\n✍️ Escribe /generar cuando quieras volver a activarme y crear una nueva propuesta.","additionalFields":{"appendAttribution":false}},"id":"2cb743ba-7624-42c8-9cbf-40c33c71093d","name":"Finalizar (Telegram)","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[720,1232],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"url":"=https://api.pexels.com/v1/search?query={{ encodeURIComponent($('Validar post').first().json.stock_query) }}&per_page=1&orientation=landscape&size=large","sendHeaders":true,"headerParameters":{"parameters":[{"name":"Authorization","value":"PEXELS_API_KEY"}]},"options":{}},"id":"fbd7b3f7-6cc3-4092-a076-430684b6c325","name":"Buscar foto (Pexels)","type":"n8n-nodes-base.httpRequest","typeVersion":4.4,"position":[2400,448],"retryOnFail":true,"maxTries":3,"waitBetweenTries":2000,"alwaysOutputData":true,"onError":"continueRegularOutput"},{"parameters":{"conditions":{"options":{"caseSensitive":true,"leftValue":"","typeValidation":"loose","version":1},"conditions":[{"leftValue":"={{ $json.has_image ? 'si' : 'no' }}","operator":{"type":"string","operation":"equals"},"rightValue":"si"}],"combinator":"and"},"options":{}},"id":"c2b87971-59e0-4c80-aceb-4a068fb60701","name":"¿Con imagen?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[720,704]},{"parameters":{"url":"https://blog.cloudflare.com/rss/","options":{}},"id":"1c8311c7-b9bc-4974-974b-8edee0a3937e","name":"Feed 1","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,448],"alwaysOutputData":true,"onError":"continueRegularOutput"},{"parameters":{"jsCode":"// ============================================================\n// CONFIGURACIÓN — es el ÚNICO bloque que tienes que tocar\n// (el nodo \"Preparar fuente\" lee estos valores de aquí)\n//\n// PASO 1: elige un perfil cambiando PERFIL por uno de estos:\n//   'devops-cloud' | 'ciberseguridad' | 'inteligencia-artificial'\n//   'curiosidades-informatica' | 'desarrollo-open-source' | 'redes-sysadmin'\n//   'personalizado'  (rellena tú el último bloque)\n// PASO 2 (opcional): ajusta AJUSTES (idioma, longitud, hashtags, antigüedad).\n// ============================================================\nconst PERFIL = 'devops-cloud';\n\nconst AJUSTES = {\n  idioma: 'español',   // idioma de los posts\n  palabrasMin: 120,    // longitud mínima del post (palabras)\n  palabrasMax: 280,    // longitud máxima del post (palabras)\n  hashtags: '4-6',     // nº de hashtags al final\n  diasMax: 7,          // antigüedad máxima de las noticias (días)\n};\n\nconst PERFILES = {\n  'devops-cloud': {\n    rol: 'una persona profesional de TI especializada en Cloud y DevOps',\n    temas: 'cloud, contenedores, automatización, CI/CD, infraestructura como código, ciberseguridad aplicada a la nube, repositorios populares de GitHub',\n    prioridad: 'cambios de servicios cloud, herramientas, incidentes y buenas prácticas con consecuencias prácticas',\n    evitar: 'estilo de vida, motor, ciencia general, política, empleo no tecnológico, ofertas, famosos ni contenido patrocinado o comercial',\n    audiencia: 'colegas del sector técnico y responsables de equipos de TI',\n    tono: 'profesional, cercano y directo',\n    encabezado: '✅ Cómo aplicarlo:',\n    lineas: 'consejos accionables',\n    hashtagsEjemplo: '#DevOps #Cloud #Docker #CICD',\n    pilares: ['una buena práctica de automatización o CI/CD', 'un truco o herramienta útil para administradores de sistemas', 'una buena práctica de copias de seguridad y recuperación', 'una reflexión sobre carrera y marca personal en IT'],\n  },\n  'ciberseguridad': {\n    rol: 'una persona profesional de ciberseguridad que divulga para empresas y usuarios',\n    temas: 'vulnerabilidades y CVE, ransomware, phishing, brechas de datos, seguridad en la nube, parches, buenas prácticas de defensa',\n    prioridad: 'vulnerabilidades explotadas, brechas, campañas activas y parches importantes con consecuencias prácticas',\n    evitar: 'rumores sin confirmar, ofertas de productos de seguridad, contenido patrocinado, política, estilo de vida y famosos',\n    audiencia: 'profesionales y responsables de empresas que quieren protegerse',\n    tono: 'serio, claro y sin alarmismo',\n    encabezado: '✅ Cómo protegerte:',\n    lineas: 'medidas de protección concretas',\n    hashtagsEjemplo: '#Ciberseguridad #InfoSec #Ransomware #Phishing',\n    pilares: ['un consejo práctico de seguridad informática para el día a día', 'una buena práctica para proteger cuentas y contraseñas', 'cómo reconocer un intento de phishing', 'la importancia de las copias de seguridad y las actualizaciones'],\n  },\n  'inteligencia-artificial': {\n    rol: 'una persona profesional de TI que divulga sobre inteligencia artificial',\n    temas: 'modelos de IA, herramientas y APIs, IA generativa, agentes, regulación, usos prácticos en empresas, código abierto',\n    prioridad: 'lanzamientos y cambios con utilidad práctica, comparativas y casos de uso reales',\n    evitar: 'humo y promesas sin pruebas, ofertas, contenido patrocinado, política, estilo de vida y famosos',\n    audiencia: 'profesionales de TI y personas curiosas por la IA',\n    tono: 'cercano, curioso y crítico, sin exageraciones',\n    encabezado: '✅ Cómo sacarle partido:',\n    lineas: 'ideas prácticas para aplicarlo',\n    hashtagsEjemplo: '#IA #IAGenerativa #MachineLearning #Tecnologia',\n    pilares: ['un consejo para escribir mejores instrucciones a una IA', 'un uso práctico de la IA en el trabajo diario', 'los límites y riesgos de confiar a ciegas en una IA', 'una reflexión sobre cómo cambia la IA el trabajo en TI'],\n  },\n  'curiosidades-informatica': {\n    rol: 'una persona aficionada a la informática que cuenta curiosidades y datos interesantes',\n    temas: 'historia de la informática, hitos tecnológicos, datos curiosos, hardware, internet, software y cultura tecnológica',\n    prioridad: 'datos llamativos, historias y descubrimientos que sorprendan y se entiendan sin ser experto',\n    evitar: 'ofertas, contenido patrocinado, política, estilo de vida, famosos y rumores sin fuente',\n    audiencia: 'público general interesado en la tecnología, sin necesidad de ser experto',\n    tono: 'ameno, divulgativo y con curiosidad',\n    encabezado: '💡 Por qué importa:',\n    lineas: 'ideas que ayuden a entender o recordar el dato',\n    hashtagsEjemplo: '#Curiosidades #Informatica #Tecnologia #Historia',\n    pilares: ['un dato curioso sobre la historia de la informática', 'cómo funciona por dentro algo que usamos cada día', 'un error famoso del software y qué se aprendió', 'una pregunta sencilla sobre tecnología con respuesta sorprendente'],\n  },\n  'desarrollo-open-source': {\n    rol: 'una persona desarrolladora que sigue de cerca el código abierto',\n    temas: 'lenguajes y frameworks, repositorios populares de GitHub, herramientas de desarrollo, seguridad de la cadena de suministro, buenas prácticas de código',\n    prioridad: 'versiones importantes, herramientas nuevas, cambios que afectan al día a día de quien programa y problemas de seguridad en paquetes',\n    evitar: 'ofertas de empleo, contenido patrocinado, política, estilo de vida y famosos',\n    audiencia: 'personas que programan y mantienen proyectos',\n    tono: 'práctico, directo y técnico sin jerga innecesaria',\n    encabezado: '✅ Cómo probarlo:',\n    lineas: 'pasos o ideas para probarlo o aplicarlo',\n    hashtagsEjemplo: '#OpenSource #GitHub #Desarrollo #Programacion',\n    pilares: ['una buena práctica de revisión de código', 'una herramienta de línea de comandos poco conocida pero útil', 'un consejo para mantener un proyecto open source', 'un error común de seguridad al programar'],\n  },\n  'redes-sysadmin': {\n    rol: 'una persona administradora de sistemas y redes',\n    temas: 'redes, Windows Server, Linux, virtualización, copias de seguridad, monitorización, directorio activo, buenas prácticas de administración',\n    prioridad: 'parches, fallos de servicios, cambios de producto y buenas prácticas con impacto en la administración diaria',\n    evitar: 'ofertas, contenido patrocinado, política, estilo de vida y famosos',\n    audiencia: 'administradores de sistemas y redes y responsables técnicos',\n    tono: 'profesional, claro y orientado a la práctica',\n    encabezado: '✅ Cómo aplicarlo en tu entorno:',\n    lineas: 'comprobaciones o pasos concretos',\n    hashtagsEjemplo: '#SysAdmin #Redes #WindowsServer #Linux',\n    pilares: ['una buena práctica de copias de seguridad y pruebas de restauración', 'un truco de administración con la línea de comandos', 'una buena práctica de segmentación de red', 'un error habitual de configuración y cómo evitarlo'],\n  },\n  'personalizado': {\n    // Rellena estos campos con lo tuyo (ver docs/plantillas-de-perfil.md)\n    rol: 'una persona profesional de TI',\n    temas: 'los temas que te interesan, separados por comas',\n    prioridad: 'qué tipo de noticias quieres que gane la elección',\n    evitar: 'ofertas, contenido patrocinado, política, estilo de vida y famosos',\n    audiencia: 'colegas del sector y personas interesadas en tu especialidad',\n    tono: 'profesional, cercano y directo',\n    encabezado: '✅ Qué puedes hacer:',\n    lineas: 'ideas o pasos concretos',\n    hashtagsEjemplo: '#Tecnologia #TI',\n    pilares: ['un consejo práctico de tu especialidad', 'una buena práctica de tu área', 'una reflexión profesional'],\n  },\n};\n\nconst CONFIG = Object.assign({}, AJUSTES, PERFILES[PERFIL] || PERFILES['devops-cloud']);\n// ============================================================\nconst raw = $input.all().map(i => i.json).filter(n => n && n.title && n.link);\nfunction decode(t) {\n  return String(t || '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"')\n    .replace(/&#0?39;|&apos;/g, \"'\").replace(/&#(\\d+);/g, (m, n) => String.fromCodePoint(+n))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');\n}\nconst BOILER = /^(En (Xataka|Genbeta|Applesfera|Xataka \\w+)[^|]*\\||Imagen(es)?\\s*[:|]|Fotos?\\s*[:|]|V[ií]a\\s*[:|]|-?\\s*La noticia .* fue publicada originalmente)/i;\nfunction clean(html) {\n  const h = String(html || '').replace(/<(script|style|figure|svg)\\b[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<\\/(p|div|li|h[1-6]|blockquote)>|<br\\s*\\/?>/gi, '\\n').replace(/<[^>]+>/g, ' ');\n  return decode(h).split('\\n').map(l => l.replace(/\\s+/g, ' ').trim()).filter(l => l && !BOILER.test(l)).join('\\n');\n}\nconst LIMIT = Date.now() - CONFIG.diasMax * 24 * 3600 * 1000;\nconst byHost = {};\nfor (const n of raw) {\n  const when = Date.parse(n.isoDate || n.pubDate || '');\n  if (when && when < LIMIT) continue;\n  const text = clean(n['content:encoded'] || n.content || n.contentSnippet).slice(0, 8000);\n  if (text.length < 500) continue; // sin texto suficiente no se puede redactar sin inventar\n  const host = (String(n.link).match(/^https?:\\/\\/(?:www\\.)?([^\\/]+)/i) || [])[1] || 'fuente';\n  (byHost[host] = byHost[host] || []).push({ title: decode(n.title).trim(), link: n.link, published: n.isoDate || n.pubDate || '', host, text });\n}\nconst shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };\nconst candidates = shuffle(Object.values(byHost).flatMap(l => shuffle(l).slice(0, 8)));\nconst list = candidates.map((c, i) => `${i + 1}. [${c.host}] ${c.title} — ${c.text.slice(0, 300).replace(/\\s+/g, ' ')}`).join('\\n');\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: `Seleccionas noticias para el LinkedIn de ${CONFIG.rol} que quiere mostrar criterio profesional. Elige la noticia MÁS útil para su audiencia (${CONFIG.audiencia}). Temas de interés: ${CONFIG.temas}. Prioriza ${CONFIG.prioridad}. Evita que todo sea IA. No elijas ${CONFIG.evitar}. Responde en index el número de la noticia elegida (empezando en 1). Casi siempre habrá alguna válida: una noticia de tecnología con impacto práctico vale aunque no sea perfecta. Responde 0 solo si absolutamente ninguna trata de tecnología.` }] },\n  contents: [{ role: 'user', parts: [{ text: 'Noticias candidatas:\\n\\n' + (list || '(ninguna)') }] }],\n  generationConfig: { temperature: 0.2, maxOutputTokens: 256, thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json',\n    responseSchema: { type: 'OBJECT', properties: { index: { type: 'INTEGER' } }, required: ['index'] } },\n};\nreturn [{ json: { candidates, gemini_body, config: CONFIG } }];"},"name":"Preparar candidatas","type":"n8n-nodes-base.code","typeVersion":2,"position":[720,240],"id":"629dcbc6-4cec-482d-ba5c-edb8bf381822"},{"parameters":{"method":"POST","url":"=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.model }}:generateContent","authentication":"predefinedCredentialType","nodeCredentialType":"googlePalmApi","sendBody":true,"specifyBody":"json","jsonBody":"={{ JSON.stringify($json.gemini_body) }}","options":{"timeout":45000}},"name":"Elegir noticia (Gemini)","type":"n8n-nodes-base.httpRequest","typeVersion":4.4,"retryOnFail":false,"maxTries":5,"waitBetweenTries":5000,"position":[960,240],"id":"2c699728-78e9-42df-8a34-c11134afa7cd","credentials":{"googlePalmApi":{"name":"Google Gemini(PaLM) Api account"}},"onError":"continueErrorOutput"},{"parameters":{"jsCode":"const candidates = $('Preparar candidatas').first().json.candidates || [];\nlet idx = 0;\ntry { idx = Number(JSON.parse($json.candidates[0].content.parts[0].text).index) || 0; } catch (e) { idx = 0; }\nconst src = candidates[idx - 1] || null;\nconst CONFIG = $('Preparar candidatas').first().json.config;\nconst hoy = $now.toFormat('dd/MM/yyyy');\nconst PILARES = CONFIG.pilares;\nconst system = `Eres el redactor de LinkedIn de ${CONFIG.rol}. Escribes SIEMPRE en ${CONFIG.idioma}, aunque la fuente esté en otro idioma. Escribes para ${CONFIG.audiencia}. Tono: ${CONFIG.tono}.\n\nREGLAS DE VERACIDAD (las más importantes):\n- Si hay FUENTE, todo dato, cifra, nombre, versión, fecha, causa, consecuencia y motivación debe aparecer en ella. Nunca añadas datos de tu memoria ni los deduzcas.\n- No exageres: si la fuente dice \"unas decenas de tiendas\", no escribas \"millones\" ni \"masivo\". Si algo no está confirmado en la fuente, dilo así.\n- Los consejos pueden ser conocimiento profesional general, pero no los presentes como parte de la noticia ni afirmes que los recomienda la fuente.\n- Si la fuente da para poco, escribe un post más corto en vez de rellenar.\n- Sin FUENTE, no menciones noticias, empresas, cifras, CVE ni versiones concretas.\n\nFORMATO: TEXTO PLANO, sin Markdown (nada de asteriscos, guiones bajos, backticks ni almohadillas de título). Solo emojis y los hashtags finales. Entre ${CONFIG.palabrasMin} y ${CONFIG.palabrasMax} palabras. Es OBLIGATORIO separar cada línea con saltos de línea reales y dejar una línea en blanco entre bloques; nunca entregues el post en un solo párrafo.\nESTRUCTURA:\n1. Gancho: emoji + pregunta o afirmación directa y fiel a la fuente.\n2. Párrafo corto de contexto (2-3 frases).\n3. Línea en blanco + emoji + encabezado ('Lo que debes saber:', 'Claves de...', 'Riesgos de...').\n4. 2-4 líneas, cada una con un emoji distinto + un punto concreto.\n5. Línea en blanco + encabezado de cierre: '${CONFIG.encabezado}'.\n6. 2-4 líneas cortas con ${CONFIG.lineas}, sin viñetas.\n7. Línea en blanco + '❓ Pregunta para ti:' + pregunta abierta.\n8. Línea en blanco + ${CONFIG.hashtags} hashtags temáticos en ${CONFIG.idioma} o inglés (por ejemplo: ${CONFIG.hashtagsEjemplo}). Nunca el nombre de la persona.\n\nimage_prompt: en ${CONFIG.idioma}, 2-3 frases, UNA escena conceptual o metáfora visual relacionada con el tema. Sin personas, rostros, manos ni multitudes. Sin texto, letras, números ni logotipos.\nstock_query: 2-4 palabras en inglés de un objeto tecnológico concreto y literal (ej. 'server room data center', 'network cables switch'), sin metáforas, animales ni deporte.`;\nconst user = src\n  ? `Fecha de hoy: ${hoy}\\n\\nFUENTE\\nTítulo: ${src.title}\\nMedio: ${src.host}\\nPublicada: ${src.published}\\nTexto:\\n${src.text}`\n  : `Fecha de hoy: ${hoy}\\n\\nNo hay FUENTE. Escribe ${PILARES[Math.floor(Math.random() * PILARES.length)]}.`;\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: system }] },\n  contents: [{ role: 'user', parts: [{ text: user }] }],\n  generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json',\n    responseSchema: { type: 'OBJECT', properties: { post_text: { type: 'STRING' }, image_prompt: { type: 'STRING' }, stock_query: { type: 'STRING' } }, required: ['post_text', 'image_prompt', 'stock_query'], propertyOrdering: ['post_text', 'image_prompt', 'stock_query'] } },\n};\nreturn [{ json: { gemini_body, source_title: src ? src.title : '', source_url: src ? src.link : '' } }];"},"name":"Preparar fuente","type":"n8n-nodes-base.code","typeVersion":2,"position":[1200,240],"id":"33022aa5-93eb-426b-8831-525a6a3b5e7f"},{"parameters":{"method":"POST","url":"=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.model }}:generateContent","authentication":"predefinedCredentialType","nodeCredentialType":"googlePalmApi","sendBody":true,"specifyBody":"json","jsonBody":"={{ JSON.stringify($json.gemini_body) }}","options":{"timeout":45000}},"name":"Redactar post (Gemini)","type":"n8n-nodes-base.httpRequest","typeVersion":4.4,"retryOnFail":false,"maxTries":5,"waitBetweenTries":5000,"position":[1440,240],"id":"28580d06-8a72-4840-91ca-b5b5c37c8a2e","credentials":{"googlePalmApi":{"name":"Google Gemini(PaLM) Api account"}},"onError":"continueErrorOutput"},{"parameters":{"jsCode":"const res = $input.first().json;\nconst cand = (res.candidates || [])[0] || {};\nconst raw = ((cand.content || {}).parts || []).map(p => p.text || '').join('');\nlet parsed;\ntry { parsed = JSON.parse(raw); } catch (e) { throw new Error('Gemini devolvió JSON no válido (finishReason=' + cand.finishReason + ')'); }\nlet post_text = String(parsed.post_text || '').replace(/\\*\\*/g, '').trim();\n// Si el modelo devuelve todo en un bloque, se recupera la estructura: cada emoji y los hashtags finales abren línea\nif ((post_text.match(/\\n/g) || []).length < 5) {\n  post_text = post_text.replace(/\\s+(?=\\p{Extended_Pictographic})/gu, '\\n\\n').replace(/\\s+(?=#[^\\s#]+(?:\\s+#[^\\s#]+)*\\s*$)/u, '\\n\\n');\n}\nif (post_text.length < 300 || post_text.includes('\"post_text\"')) throw new Error('Post vacío o mal formado');\nconst styleSuffix = ', ilustración editorial digital, arte conceptual profesional, estilo tecnológico moderno, iluminación cinematográfica suave, composición limpia, sin personas, sin ningún texto, sin letras, sin números ni logotipos';\nconst prompt = String(parsed.image_prompt || 'Escudo digital sobre una red de circuitos').trim().slice(0, 900) + styleSuffix;\nconst seed = Math.floor(Math.random() * 2147483647);\nconst image_url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?model=flux&width=1024&height=1024&seed=' + seed;\nconst f = $('Preparar fuente').first().json;\nreturn [{ json: { post_text, image_url, stock_query: String(parsed.stock_query || 'server room data center').trim().slice(0, 80), source_title: f.source_title, source_url: f.source_url } }];"},"name":"Validar post","type":"n8n-nodes-base.code","typeVersion":2,"position":[1680,240],"id":"95fc53cc-4520-4e93-9c89-db560a640729","onError":"continueErrorOutput"},{"parameters":{"url":"={{ $json.image_url }}","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","options":{"response":{"response":{"responseFormat":"file"}},"timeout":120000}},"name":"Generar imagen (Pollinations)","type":"n8n-nodes-base.httpRequest","typeVersion":4.4,"retryOnFail":true,"maxTries":3,"waitBetweenTries":5000,"alwaysOutputData":true,"position":[1920,240],"id":"5a88e5c0-1e3f-4ac4-8247-dc4a0e416e54","credentials":{"httpHeaderAuth":{"name":"Pollinations API"}},"onError":"continueRegularOutput"},{"parameters":{"conditions":{"options":{"caseSensitive":true,"leftValue":"","typeValidation":"loose","version":1},"conditions":[{"leftValue":"={{ $binary.data ? 'ok' : 'fail' }}","operator":{"type":"string","operation":"equals"},"rightValue":"ok"}],"combinator":"and"},"options":{}},"name":"¿Imagen generada?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[2160,240],"id":"64a1bb7d-4baf-4b3b-90c5-fb77a1ddb435"},{"parameters":{"url":"={{ $json.photos?.[0]?.src?.large2x || '' }}","options":{"response":{"response":{"responseFormat":"file"}},"timeout":60000}},"name":"Descargar foto (Pexels)","type":"n8n-nodes-base.httpRequest","typeVersion":4.4,"retryOnFail":true,"maxTries":2,"waitBetweenTries":2000,"alwaysOutputData":true,"position":[2640,448],"id":"816c8000-0e38-444d-bdd1-a1141a898ff5","onError":"continueRegularOutput"},{"parameters":{"jsCode":"const s = $getWorkflowStaticData('global');\nconst p = $('Validar post').first().json;\nconst item = $input.first();\nconst b = item.binary && item.binary.data;\nlet image_url = '', image_source = '', image_b64 = '';\nif (b) {\n  image_b64 = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('base64');\n  image_url = p.image_url; image_source = 'pollinations';\n  try {\n    if ($('Descargar foto (Pexels)').isExecuted) { image_url = $('Buscar foto (Pexels)').first().json.photos[0].src.large2x; image_source = 'pexels'; }\n  } catch (e) {}\n}\ns.post_text = p.post_text; s.image_url = image_url; s.image_source = image_source; s.image_b64 = image_b64;\ns.image_mime = b ? b.mimeType : '';\ns.source_title = p.source_title || ''; s.source_url = p.source_url || '';\n// Últimas propuestas, para que GENERAR OTRA no repita noticia\nif (p.source_url) s.recientes = [p.source_url, ...(s.recientes || [])].slice(0, 15);\nreturn [{ json: { post_text: p.post_text, source_title: p.source_title, source_url: p.source_url, image_source, has_image: !!b }, binary: b ? { data: b } : undefined }];"},"name":"Guardar propuesta","type":"n8n-nodes-base.code","typeVersion":2,"position":[2880,240],"id":"7ccf8040-c92b-4c3a-84b4-1d47ff7add24"},{"parameters":{"conditions":{"options":{"caseSensitive":true,"leftValue":"","typeValidation":"strict","version":3},"conditions":[{"leftValue":"={{ $json.has_image ? 'si' : 'no' }}","operator":{"type":"string","operation":"equals"},"rightValue":"si","id":"018654b5-cda7-4411-9f9d-0898b1bb7f58"}],"combinator":"and"},"options":{}},"name":"¿Hay imagen?","type":"n8n-nodes-base.if","typeVersion":2.3,"position":[3120,240],"id":"6beba7c5-22e8-4850-bdda-8b055d652335"},{"parameters":{"jsCode":"const s = $getWorkflowStaticData('global');\nif (!s.post_text) throw new Error('No hay propuesta pendiente');\nconst out = { post_text: s.post_text, image_url: s.image_url || '', image_source: s.image_source || '', has_image: !!s.image_b64, source_title: s.source_title || '', source_url: s.source_url || '' };\nconst binary = s.image_b64 ? { data: { data: s.image_b64, mimeType: s.image_mime || 'image/jpeg', fileName: 'imagen.jpg', fileExtension: 'jpg' } } : undefined;\n// Se vacía para que un segundo clic en PUBLICAR no duplique el post\ndelete s.post_text; delete s.image_b64; delete s.image_url; delete s.image_source; delete s.image_mime; delete s.source_title; delete s.source_url;\nreturn [{ json: out, binary }];"},"name":"Leer propuesta","type":"n8n-nodes-base.code","typeVersion":2,"position":[480,768],"id":"3a40048c-1a7c-4351-b99f-6fcee44af69e","onError":"continueErrorOutput"},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"=⚠️ No he podido generar el post tras {{ $json.attempt + 1 }} intentos con varios modelos de Gemini.\nÚltimo error ({{ $json.model }}): {{ $json.reason }}\n\nNo se ha publicado nada. Prueba /generar más tarde.","additionalFields":{"appendAttribution":false}},"id":"dfa1dc24-f71e-4503-b1f4-1ff4672e1f64","name":"Aviso de fallo (Telegram)","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[1680,480],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"ℹ️ No hay ninguna propuesta pendiente: ya se publicó o caducó. Escribe /generar para crear otra.","additionalFields":{"appendAttribution":false}},"name":"Sin propuesta (Telegram)","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[720,912],"id":"bc876d9b-b257-480f-ba7f-1597bde6f9e0","credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"content":"## 1 · Generar propuesta\nNoticias → Gemini elige → Gemini redacta → imagen → Telegram","height":848,"width":3880},"name":"Nota 1","type":"n8n-nodes-base.stickyNote","typeVersion":1,"position":[-48,-192],"id":"0ac85aa8-e26b-4525-9f05-9e071d45292d"},{"parameters":{"content":"## 2 · Responder a los botones\nPublicar · Generar otra · Finalizar","height":720,"width":1700},"name":"Nota 2","type":"n8n-nodes-base.stickyNote","typeVersion":1,"position":[-48,688],"id":"29672ef2-4ffc-4c86-a47e-b096c5ed9225"},{"parameters":{"jsCode":"// Cada vuelta del bucle usa el siguiente modelo: 3 modelos x 2 rondas\nconst MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];\nconst model = MODELS[$runIndex % MODELS.length];\nconst prep = $('Preparar candidatas').first().json;\nconst gemini_body = JSON.parse(JSON.stringify(prep.gemini_body));\n// La lista lleva la antigüedad de cada noticia para priorizar lo último\nconst list = (prep.candidates || []).map((c, i) => {\n  const h = Math.max(0, Math.round((Date.now() - Date.parse(c.published)) / 3600000));\n  return `${i + 1}. [${c.host}] (hace ${Number.isFinite(h) ? h : '?'} h) ${c.title} — ${c.text.slice(0, 300).replace(/\\s+/g, ' ')}`;\n}).join('\\n');\ngemini_body.contents[0].parts[0].text = 'Entre noticias de utilidad parecida, elige SIEMPRE la más reciente; prioriza las de menos de 48 h.\\n\\nNoticias candidatas:\\n\\n' + (list || '(ninguna)');\nif (model.startsWith('gemini-3')) {\n  gemini_body.generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };\n  gemini_body.generationConfig.maxOutputTokens = 1024;\n}\nreturn [{ json: { model, gemini_body } }];"},"id":"58592c65-1fcc-4e2a-8e77-5760cbf6cd48","name":"Intento (elegir)","type":"n8n-nodes-base.code","typeVersion":2,"position":[848,64]},{"parameters":{"jsCode":"const e = $json.error;\nconst reason = String((e && (e.description || e.message)) || e || 'respuesta no válida').replace(/\\s*\\[line \\d+\\]/, '').replace(/[_*`\\[\\]]/g, ' ').slice(0, 200);\nconst attempt = $runIndex;\nreturn [{ json: { attempt, retry: attempt < 5, wait: attempt === 2 ? 30 : 2, model: $('Intento (elegir)').last().json.model, reason } }];"},"id":"098d0fb6-bb9c-476d-b0f9-27fcb69d273c","name":"Fallo (elegir)","type":"n8n-nodes-base.code","typeVersion":2,"position":[1088,48]},{"parameters":{"conditions":{"combinator":"and","conditions":[{"id":"r1","leftValue":"={{ $json.retry }}","operator":{"operation":"true","singleValue":true,"type":"boolean"},"rightValue":""}],"options":{"caseSensitive":true,"leftValue":"","typeValidation":"strict","version":2}},"options":{}},"id":"598371a8-f280-4ce7-b679-7a0c2f1aaf37","name":"¿Reintentar (elegir)?","type":"n8n-nodes-base.if","typeVersion":2.2,"position":[1088,-144]},{"parameters":{"amount":"={{ $json.wait }}"},"id":"b5d77d18-8f7a-4aa3-bf28-9e9c4ed4ed98","name":"Pausa (elegir)","type":"n8n-nodes-base.wait","typeVersion":1.1,"position":[848,-144]},{"parameters":{"jsCode":"// Cada vuelta del bucle usa el siguiente modelo: 3 modelos x 2 rondas\nconst MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];\nconst model = MODELS[$runIndex % MODELS.length];\nconst gemini_body = JSON.parse(JSON.stringify($('Preparar fuente').first().json.gemini_body));\ngemini_body.systemInstruction.parts[0].text += \"\\n\\nVERSIONES CORREGIDAS: si la fuente dice que son vulnerables las versiones anteriores a X, escribe 'actualiza a la versión X o posterior'. Nunca escribas 'una versión posterior a X', porque X ya está corregida.\";\nif (model.startsWith('gemini-3')) {\n  gemini_body.generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };\n  gemini_body.generationConfig.maxOutputTokens = 4096;\n}\nreturn [{ json: { model, gemini_body } }];"},"id":"c449b1af-10ef-4a00-bdb6-69ea3fcb8773","name":"Intento (redactar)","type":"n8n-nodes-base.code","typeVersion":2,"position":[1328,64]},{"parameters":{"jsCode":"const e = $json.error;\nconst reason = String((e && (e.description || e.message)) || e || 'respuesta no válida').replace(/\\s*\\[line \\d+\\]/, '').replace(/[_*`\\[\\]]/g, ' ').slice(0, 200);\nconst attempt = $runIndex;\nreturn [{ json: { attempt, retry: attempt < 5, wait: attempt === 2 ? 30 : 2, model: $('Intento (redactar)').last().json.model, reason } }];"},"id":"09cccae9-3d14-4866-9b00-9a3c656fe41a","name":"Fallo (redactar)","type":"n8n-nodes-base.code","typeVersion":2,"position":[1568,48]},{"parameters":{"conditions":{"combinator":"and","conditions":[{"id":"r2","leftValue":"={{ $json.retry }}","operator":{"operation":"true","singleValue":true,"type":"boolean"},"rightValue":""}],"options":{"caseSensitive":true,"leftValue":"","typeValidation":"strict","version":2}},"options":{}},"id":"c3db9ff7-82ba-4d7c-974f-553707439190","name":"¿Reintentar (redactar)?","type":"n8n-nodes-base.if","typeVersion":2.2,"position":[1568,-144]},{"parameters":{"amount":"={{ $json.wait }}"},"id":"d3ac1d42-92f7-42d7-81eb-8abe7ec915ad","name":"Pausa (redactar)","type":"n8n-nodes-base.wait","typeVersion":1.1,"position":[1328,-144]},{"parameters":{"operation":"get","dataTableId":{"__rl":true,"mode":"id","value":"RcyNc4esMMoHCVG5"},"returnAll":true},"id":"d7435df6-7a3e-4a57-b3a5-20b2cc41a8d0","name":"Leer publicadas","type":"n8n-nodes-base.dataTable","typeVersion":1.1,"position":[560,64],"alwaysOutputData":true,"executeOnce":true,"onError":"continueRegularOutput"},{"parameters":{"jsCode":"// Quita lo ya publicado o propuesto hace poco y se queda con lo reciente (72 h; si hay poco, 7 días)\nconst norm = u => String(u || '').split(/[?#]/)[0].replace(/\\/+$/, '');\nconst seen = new Set([\n  ...$('Leer publicadas').all().map(i => i.json.source_url),\n  ...($getWorkflowStaticData('global').recientes || []),\n].map(norm).filter(Boolean));\nconst when = i => Date.parse(i.json.isoDate || i.json.pubDate || '') || 0;\nconst fresh = $('Juntar feeds').all().filter(i => i.json.link && !seen.has(norm(i.json.link))).sort((a, b) => when(b) - when(a));\nconst within = h => fresh.filter(i => when(i) >= Date.now() - h * 3600 * 1000);\nlet pool = within(72);\nif (pool.length < 8) pool = within(168);\nconst count = {};\nreturn pool.filter(i => {\n  const host = String(i.json.link).split('/')[2];\n  count[host] = (count[host] || 0) + 1;\n  return count[host] <= 8;\n}).map(i => ({ json: i.json }));"},"id":"de6cdc98-01a4-480e-acc7-ee85380563dd","name":"Descartar publicadas","type":"n8n-nodes-base.code","typeVersion":2,"position":[640,64],"alwaysOutputData":true},{"parameters":{"url":"https://kubernetes.io/feed.xml","options":{}},"id":"8e14b0f3-2cbc-420c-901c-416a4fef0820","name":"Feed 2","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[256,720],"onError":"continueRegularOutput"},{"parameters":{"url":"https://krebsonsecurity.com/feed/","options":{}},"id":"839ab1fd-f949-4047-8d3a-99bf9ad066f9","name":"Feed 3","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,992],"onError":"continueRegularOutput"},{"parameters":{"url":"https://feeds.feedburner.com/TheHackersNews","options":{}},"id":"9a55f32c-34fa-431c-b839-9d9463d3878d","name":"Feed 4","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,1168],"onError":"continueRegularOutput"},{"parameters":{"jsCode":"// Responder a un mensaje del bot con el texto corregido sustituye el de la propuesta pendiente\nconst m = $input.first().json.message || {};\n// Solo el dueño y solo respuestas a mensajes del bot; lo demás se ignora\nif (String(m.chat && m.chat.id) !== 'TELEGRAM_CHAT_ID' || !(m.reply_to_message && m.reply_to_message.from && m.reply_to_message.from.is_bot) || !m.text) return [];\nlet text = m.text.trim();\n// Si se ha copiado el mensaje entero, se queda solo con el post\nconst parts = text.split(/━{5,}/);\nif (parts.length >= 4) text = parts[2].trim();\nconst s = $getWorkflowStaticData('global');\nif (!s.post_text) return [{ json: { ok: false, msg: 'No hay ninguna propuesta pendiente. Escribe /generar.' } }];\nif (text.length < 200) return [{ json: { ok: false, msg: 'Ese texto es muy corto. Responde con el post completo ya corregido; la propuesta no ha cambiado.' } }];\nif (text.length > 3000) return [{ json: { ok: false, msg: 'LinkedIn admite hasta 3000 caracteres. La propuesta no ha cambiado.' } }];\ns.post_text = text;\nreturn [{ json: { ok: true, msg: '✏️ TEXTO ACTUALIZADO\\n\\n' + text + '\\n\\n👇 Esto es lo que se publicará' } }];"},"id":"7431e17a-0b8d-47bd-b823-9f670d6c41e7","name":"Aplicar texto editado","type":"n8n-nodes-base.code","typeVersion":2,"position":[240,1360]},{"parameters":{"conditions":{"combinator":"and","conditions":[{"id":"e1","leftValue":"={{ $json.ok }}","operator":{"operation":"true","singleValue":true,"type":"boolean"},"rightValue":""}],"options":{"caseSensitive":true,"leftValue":"","typeValidation":"strict","version":2}},"options":{}},"id":"db8bf0a7-ce35-483b-a74b-a59a4f383c58","name":"¿Texto válido?","type":"n8n-nodes-base.if","typeVersion":2.2,"position":[480,1360]},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"={{ $json.msg }}","replyMarkup":"inlineKeyboard","inlineKeyboard":{"rows":[{"row":{"buttons":[{"text":"✅ PUBLICAR","additionalFields":{"callback_data":"publish"}}]}},{"row":{"buttons":[{"text":"🔄 GENERAR OTRA","additionalFields":{"callback_data":"discard"}}]}},{"row":{"buttons":[{"text":"🛑 FINALIZAR","additionalFields":{"callback_data":"end"}}]}}]},"additionalFields":{"appendAttribution":false,"parse_mode":""}},"id":"e72d98e9-406f-4fc9-812b-102136d3d64a","name":"Confirmar edición (Telegram)","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[720,1360],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"chatId":"TELEGRAM_CHAT_ID","text":"={{ $json.msg }}","additionalFields":{"appendAttribution":false,"parse_mode":""}},"id":"c6fc644b-a362-42c2-bc41-c3e320aa5e5d","name":"Edición no aplicada (Telegram)","type":"n8n-nodes-base.telegram","typeVersion":1.2,"position":[720,1536],"credentials":{"telegramApi":{"name":"Telegram account"}}},{"parameters":{"url":"https://thenewstack.io/blog/feed/","options":{}},"id":"b61445ca-2d18-4b31-85a3-377d9854da30","name":"Feed 5","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,1344],"onError":"continueRegularOutput"},{"parameters":{"url":"https://www.docker.com/blog/feed/","options":{}},"id":"435d6d88-25c9-4b7f-8601-b9f3c7fd5add","name":"Feed 6","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,1520],"onError":"continueRegularOutput"},{"parameters":{"url":"https://www.genbeta.com/index.xml","options":{}},"id":"9e8dfdeb-1e5b-4790-b187-60196ea27db3","name":"Feed 7","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,1696],"onError":"continueRegularOutput"},{"parameters":{"url":"https://hackaday.com/blog/feed/","options":{}},"id":"1cf4bbca-41f0-4f05-b37c-31582c5d36d5","name":"Feed 8","type":"n8n-nodes-base.rssFeedRead","typeVersion":1.2,"position":[240,1872],"onError":"continueRegularOutput"}],"connections":{"Mensaje Telegram (disparador)":{"main":[[{"node":"¿Es botón?","type":"main","index":0}]]},"¿Es botón?":{"main":[[{"node":"Responder pulsación","type":"main","index":0}],[{"node":"¿Comando /generar?","type":"main","index":0}]]},"¿Comando /generar?":{"main":[[{"node":"Feed 1","type":"main","index":0},{"node":"Feed 2","type":"main","index":0},{"node":"Feed 3","type":"main","index":0},{"node":"Feed 4","type":"main","index":0},{"node":"Feed 5","type":"main","index":0},{"node":"Feed 6","type":"main","index":0},{"node":"Feed 7","type":"main","index":0},{"node":"Feed 8","type":"main","index":0}],[{"node":"Aplicar texto editado","type":"main","index":0}]]},"Elegir noticia (Gemini)":{"main":[[{"node":"Preparar fuente","type":"main","index":0}],[{"node":"Fallo (elegir)","type":"main","index":0}]]},"Redactar post (Gemini)":{"main":[[{"node":"Validar post","type":"main","index":0}],[{"node":"Fallo (redactar)","type":"main","index":0}]]},"Validar post":{"main":[[{"node":"Generar imagen (Pollinations)","type":"main","index":0}],[{"node":"Fallo (redactar)","type":"main","index":0}]]},"Generar imagen (Pollinations)":{"main":[[{"node":"¿Imagen generada?","type":"main","index":0}]]},"¿Imagen generada?":{"main":[[{"node":"Guardar propuesta","type":"main","index":0}],[{"node":"Buscar foto (Pexels)","type":"main","index":0}]]},"Buscar foto (Pexels)":{"main":[[{"node":"Descargar foto (Pexels)","type":"main","index":0}]]},"Descargar foto (Pexels)":{"main":[[{"node":"Guardar propuesta","type":"main","index":0}]]},"Guardar propuesta":{"main":[[{"node":"¿Hay imagen?","type":"main","index":0}]]},"¿Hay imagen?":{"main":[[{"node":"Enviar preview por Telegram","type":"main","index":0}],[{"node":"Enviar propuesta (Telegram)","type":"main","index":0}]]},"Enviar preview por Telegram":{"main":[[{"node":"Enviar propuesta (Telegram)","type":"main","index":0}]]},"Responder pulsación":{"main":[[{"node":"¿Publicar (botón)?","type":"main","index":0}]]},"¿Publicar (botón)?":{"main":[[{"node":"Leer propuesta","type":"main","index":0}],[{"node":"¿Generar otra (botón)?","type":"main","index":0}]]},"Leer propuesta":{"main":[[{"node":"¿Con imagen?","type":"main","index":0}],[{"node":"Sin propuesta (Telegram)","type":"main","index":0}]]},"¿Con imagen?":{"main":[[{"node":"Publicar en LinkedIn","type":"main","index":0}],[{"node":"Publicar LinkedIn (texto)","type":"main","index":0}]]},"Publicar en LinkedIn":{"main":[[{"node":"Confirmar publicación","type":"main","index":0}]]},"Publicar LinkedIn (texto)":{"main":[[{"node":"Confirmar publicación","type":"main","index":0}]]},"Confirmar publicación":{"main":[[{"node":"Registrar publicación","type":"main","index":0}]]},"¿Generar otra (botón)?":{"main":[[{"node":"Notificar descarte","type":"main","index":0}],[{"node":"Finalizar (Telegram)","type":"main","index":0}]]},"Notificar descarte":{"main":[[{"node":"Feed 1","type":"main","index":0},{"node":"Feed 2","type":"main","index":0},{"node":"Feed 3","type":"main","index":0},{"node":"Feed 4","type":"main","index":0},{"node":"Feed 5","type":"main","index":0},{"node":"Feed 6","type":"main","index":0},{"node":"Feed 7","type":"main","index":0},{"node":"Feed 8","type":"main","index":0}]]},"Preparar candidatas":{"main":[[{"node":"Intento (elegir)","type":"main","index":0}]]},"Intento (elegir)":{"main":[[{"node":"Elegir noticia (Gemini)","type":"main","index":0}]]},"Fallo (elegir)":{"main":[[{"node":"¿Reintentar (elegir)?","type":"main","index":0}]]},"¿Reintentar (elegir)?":{"main":[[{"node":"Pausa (elegir)","type":"main","index":0}],[{"node":"Aviso de fallo (Telegram)","type":"main","index":0}]]},"Pausa (elegir)":{"main":[[{"node":"Intento (elegir)","type":"main","index":0}]]},"Preparar fuente":{"main":[[{"node":"Intento (redactar)","type":"main","index":0}]]},"Intento (redactar)":{"main":[[{"node":"Redactar post (Gemini)","type":"main","index":0}]]},"Fallo (redactar)":{"main":[[{"node":"¿Reintentar (redactar)?","type":"main","index":0}]]},"¿Reintentar (redactar)?":{"main":[[{"node":"Pausa (redactar)","type":"main","index":0}],[{"node":"Aviso de fallo (Telegram)","type":"main","index":0}]]},"Pausa (redactar)":{"main":[[{"node":"Intento (redactar)","type":"main","index":0}]]},"Juntar feeds":{"main":[[{"node":"Leer publicadas","type":"main","index":0}]]},"Leer publicadas":{"main":[[{"node":"Descartar publicadas","type":"main","index":0}]]},"Descartar publicadas":{"main":[[{"node":"Preparar candidatas","type":"main","index":0}]]},"Aplicar texto editado":{"main":[[{"node":"¿Texto válido?","type":"main","index":0}]]},"¿Texto válido?":{"main":[[{"node":"Confirmar edición (Telegram)","type":"main","index":0}],[{"node":"Edición no aplicada (Telegram)","type":"main","index":0}]]},"Feed 1":{"main":[[{"node":"Juntar feeds","type":"main","index":0}]]},"Feed 2":{"main":[[{"node":"Juntar feeds","type":"main","index":1}]]},"Feed 3":{"main":[[{"node":"Juntar feeds","type":"main","index":2}]]},"Feed 4":{"main":[[{"node":"Juntar feeds","type":"main","index":3}]]},"Feed 5":{"main":[[{"node":"Juntar feeds","type":"main","index":4}]]},"Feed 6":{"main":[[{"node":"Juntar feeds","type":"main","index":5}]]},"Feed 7":{"main":[[{"node":"Juntar feeds","type":"main","index":6}]]},"Feed 8":{"main":[[{"node":"Juntar feeds","type":"main","index":7}]]}},"settings":{"executionOrder":"v1","availableInMCP":true,"binaryMode":"separate"},"active":false}</script>
+
+<script id="core">
+/* ===================== NÚCLEO (sin DOM) ===================== */
+var AVOID = [
+  {id:'ofertas',t:'Ofertas y descuentos',v:'ofertas y descuentos'},
+  {id:'patro',t:'Contenido patrocinado',v:'contenido patrocinado o comercial'},
+  {id:'politica',t:'Política',v:'política'},
+  {id:'famosos',t:'Famosos y cotilleos',v:'famosos'},
+  {id:'vida',t:'Estilo de vida',v:'estilo de vida'},
+  {id:'rumores',t:'Rumores sin confirmar',v:'rumores sin confirmar'},
+  {id:'humo',t:'Promesas sin pruebas',v:'humo y promesas sin pruebas'},
+  {id:'empleo',t:'Ofertas de empleo',v:'ofertas de empleo'}
+];
+var AVOID_DEF = ['ofertas','patro','politica','famosos','vida'];
+var NIVELES = [
+  {id:'est',t:'Estudiante',d:'Estás aprendiendo y quieres mostrar lo que descubres',v:'una persona estudiante de'},
+  {id:'jun',t:'Profesional junior',d:'Empiezas tu carrera y quieres que te vean con criterio',v:'una persona profesional junior en'},
+  {id:'sen',t:'Profesional con experiencia',d:'Llevas años en el sector',v:'una persona profesional con experiencia en'},
+  {id:'fre',t:'Consultoría o freelance',d:'Quieres atraer clientes con tu criterio',v:'una persona consultora independiente en'},
+  {id:'div',t:'Divulgación o docencia',d:'Explicas cosas a otras personas',v:'una persona divulgadora en'},
+  {id:'lid',t:'Responsable de equipo',d:'Diriges personas o proyectos técnicos',v:'una persona responsable de equipos técnicos en'}
+];
+var AUDIENCIAS = [
+  {id:'col',t:'Colegas del sector',d:'Personas técnicas como tú',v:'colegas del sector técnico'},
+  {id:'rec',t:'Reclutadores y empresas',d:'Quien contrata o elige proveedores',v:'reclutadores y responsables de contratación, mostrando criterio profesional'},
+  {id:'ini',t:'Gente que empieza',d:'Sin jerga innecesaria',v:'personas que empiezan en el sector, sin jerga innecesaria'},
+  {id:'neg',t:'Negocio y dirección',d:'Perfiles no técnicos que toman decisiones',v:'responsables de negocio sin perfil técnico'},
+  {id:'gen',t:'Público general',d:'Gente curiosa por la tecnología',v:'público general interesado en la tecnología'}
+];
+var TONOS = [
+  {id:'cer',t:'Cercano',v:'cercano'},{id:'ser',t:'Serio',v:'serio y sin alarmismo'},{id:'ame',t:'Ameno',v:'ameno y divulgativo'},
+  {id:'tec',t:'Técnico',v:'técnico, sin jerga innecesaria'},{id:'cri',t:'Crítico',v:'crítico, sin exageraciones'},
+  {id:'hum',t:'Con humor ligero',v:'con humor ligero'},{id:'ins',t:'Inspirador',v:'inspirador'}
+];
+var CIERRES = [
+  {id:'prot',t:'Cómo protegerte',d:'Medidas de protección concretas',e:'✅ Cómo protegerte:',l:'medidas de protección concretas'},
+  {id:'apli',t:'Cómo aplicarlo',d:'Consejos que se puedan poner en práctica',e:'✅ Cómo aplicarlo:',l:'consejos accionables'},
+  {id:'prob',t:'Cómo probarlo',d:'Pasos para probar la herramienta o el cambio',e:'✅ Cómo probarlo:',l:'pasos para probarlo o aplicarlo'},
+  {id:'part',t:'Cómo sacarle partido',d:'Ideas prácticas para aprovecharlo',e:'✅ Cómo sacarle partido:',l:'ideas prácticas para aplicarlo'},
+  {id:'porq',t:'Por qué importa',d:'Ayuda a entender y recordar el dato',e:'💡 Por qué importa:',l:'ideas que ayuden a entender o recordar el dato'},
+  {id:'prof',t:'Para profundizar',d:'Enfoques para seguir aprendiendo',e:'📚 Para profundizar:',l:'enfoques para seguir aprendiendo'}
+];
+var LONGITUDES = [{id:'cor',t:'Corto',min:80,max:150},{id:'med',t:'Medio',min:120,max:280},{id:'lar',t:'Largo',min:250,max:400}];
+var ANTIGUEDADES = [{id:1,t:'1 día'},{id:3,t:'3 días'},{id:7,t:'1 semana'},{id:14,t:'2 semanas'}];
+var IDIOMAS = ['español','inglés','catalán','gallego','portugués','francés','italiano','alemán'];
+
+var FEED = {
+  cf:['Cloudflare Blog','https://blog.cloudflare.com/rss/','full'],
+  k8:['Kubernetes Blog','https://kubernetes.io/feed.xml','full'],
+  gb:['Genbeta (español)','https://www.genbeta.com/index.xml','full'],
+  kr:['Krebs on Security','https://krebsonsecurity.com/feed/','ok'],
+  thn:['The Hacker News','https://feeds.feedburner.com/TheHackersNews','ok'],
+  sch:['Schneier on Security','https://www.schneier.com/feed/atom/','ok'],
+  dk:['Docker Blog','https://www.docker.com/blog/feed/','ok'],
+  ns:['The New Stack','https://thenewstack.io/blog/feed/','ok'],
+  hd:['Hackaday','https://hackaday.com/blog/feed/','ok'],
+  xa:['Xataka (español)','https://www.xataka.com/feedburner.xml','ok'],
+  aws:['AWS News Blog','https://aws.amazon.com/blogs/aws/feed/','?'],
+  gh:['GitHub Blog','https://github.blog/feed/','?'],
+  reg:['The Register · Seguridad','https://www.theregister.com/security/headlines.atom','?'],
+  ars:['Ars Technica','https://feeds.arstechnica.com/arstechnica/index','?'],
+  vrg:['The Verge · IA','https://www.theverge.com/rss/ai-artificial-intelligence/index.xml','?']
+};
+function fl(ids){ return ids.map(function(k){return FEED[k];}); }
+var PROFILES = {
+ 'devops-cloud':{icon:'DC',name:'DevOps y Cloud',desc:'Nube, contenedores, automatización, CI/CD',area:'Cloud y DevOps',cierre:'apli',audiencia:'col',
+  temas:['Contenedores y Docker','Kubernetes','CI/CD','Infraestructura como código','Nube (AWS, Azure, GCP)','Observabilidad y monitorización','Automatización','Seguridad en la nube','Repositorios populares de GitHub'],temasDef:[0,2,3,4,8],
+  prioridad:['Cambios en servicios cloud','Herramientas nuevas','Incidentes y caídas','Buenas prácticas','Versiones importantes'],prioridadDef:[0,1,3],
+  tono:['cer','tec'],hashtagsEjemplo:'#DevOps #Cloud #Docker #CICD',
+  pilares:['una buena práctica de automatización o CI/CD','un truco o herramienta útil para administradores de sistemas','una buena práctica de copias de seguridad y recuperación','una reflexión sobre carrera y marca personal en IT'],
+  feeds:fl(["cf", "k8", "dk", "ns", "aws", "gh", "kr", "gb"])},
+ 'ciberseguridad':{icon:'CS',name:'Ciberseguridad',desc:'Vulnerabilidades, brechas y defensa',area:'ciberseguridad',cierre:'prot',audiencia:'gen',
+  temas:['Vulnerabilidades y CVE','Ransomware','Phishing','Brechas de datos','Seguridad en la nube','Parches y actualizaciones','Privacidad','Buenas prácticas de defensa'],temasDef:[0,1,2,3],
+  prioridad:['Vulnerabilidades explotadas','Brechas de datos','Campañas activas','Parches importantes','Consejos de defensa'],prioridadDef:[0,1,3],
+  tono:['ser','cer'],hashtagsEjemplo:'#Ciberseguridad #InfoSec #Ransomware #Phishing',
+  pilares:['un consejo práctico de seguridad informática para el día a día','una buena práctica para proteger cuentas y contraseñas','cómo reconocer un intento de phishing','la importancia de las copias de seguridad y las actualizaciones'],
+  feeds:fl(["kr", "thn", "sch", "cf", "reg", "gb", "ns", "dk"])},
+ 'inteligencia-artificial':{icon:'IA',name:'Inteligencia artificial',desc:'Modelos, herramientas y usos reales',area:'inteligencia artificial',cierre:'part',audiencia:'col',
+  temas:['Modelos de lenguaje','Herramientas y APIs','IA generativa','Agentes','Regulación','Usos en empresas','Código abierto'],temasDef:[1,2,5],
+  prioridad:['Lanzamientos con utilidad real','Comparativas','Casos de uso reales','Riesgos y límites'],prioridadDef:[0,2],
+  tono:['cer','cri'],hashtagsEjemplo:'#IA #IAGenerativa #MachineLearning #Tecnologia',
+  pilares:['un consejo para escribir mejores instrucciones a una IA','un uso práctico de la IA en el trabajo diario','los límites y riesgos de confiar a ciegas en una IA','una reflexión sobre cómo cambia la IA el trabajo en TI'],
+  feeds:fl(["ns", "cf", "gb", "xa", "ars", "vrg", "hd", "sch"])},
+ 'curiosidades-informatica':{icon:'CU',name:'Curiosidades de informática',desc:'Datos curiosos, historia y cómo funcionan las cosas',area:'informática',cierre:'porq',audiencia:'gen',
+  temas:['Historia de la informática','Hitos tecnológicos','Datos curiosos','Hardware','Internet','Software','Cultura tecnológica'],temasDef:[0,2,4],
+  prioridad:['Datos llamativos','Historias con enseñanza','Descubrimientos fáciles de entender','Errores famosos'],prioridadDef:[0,2],
+  tono:['ame','cer'],hashtagsEjemplo:'#Curiosidades #Informatica #Tecnologia #Historia',
+  pilares:['un dato curioso sobre la historia de la informática','cómo funciona por dentro algo que usamos cada día','un error famoso del software y qué se aprendió','una pregunta sencilla sobre tecnología con respuesta sorprendente'],
+  feeds:fl(["hd", "xa", "gb", "sch", "ars", "cf", "ns", "thn"])},
+ 'desarrollo-open-source':{icon:'DV',name:'Desarrollo y open source',desc:'Código, herramientas y GitHub',area:'desarrollo de software',cierre:'prob',audiencia:'col',
+  temas:['Lenguajes y frameworks','Repositorios populares de GitHub','Herramientas de desarrollo','Seguridad de la cadena de suministro','Buenas prácticas de código','Rendimiento'],temasDef:[0,1,2],
+  prioridad:['Versiones importantes','Herramientas nuevas','Cambios que afectan al día a día','Problemas de seguridad en paquetes'],prioridadDef:[0,1,2],
+  tono:['tec','cer'],hashtagsEjemplo:'#OpenSource #GitHub #Desarrollo #Programacion',
+  pilares:['una buena práctica de revisión de código','una herramienta de línea de comandos poco conocida pero útil','un consejo para mantener un proyecto open source','un error común de seguridad al programar'],
+  feeds:fl(["gh", "ns", "dk", "k8", "cf", "hd", "gb", "kr"])},
+ 'redes-sysadmin':{icon:'RS',name:'Redes y sistemas',desc:'Administración de sistemas, Windows Server y Linux',area:'administración de sistemas y redes',cierre:'apli',audiencia:'col',
+  temas:['Redes','Windows Server','Linux','Virtualización','Copias de seguridad','Monitorización','Directorio activo'],temasDef:[0,1,3,4],
+  prioridad:['Parches','Fallos de servicios','Cambios de producto','Buenas prácticas'],prioridadDef:[0,1,3],
+  tono:['cer','tec'],hashtagsEjemplo:'#SysAdmin #Redes #WindowsServer #Linux',
+  pilares:['una buena práctica de copias de seguridad y pruebas de restauración','un truco de administración con la línea de comandos','una buena práctica de segmentación de red','un error habitual de configuración y cómo evitarlo'],
+  feeds:fl(["cf", "k8", "dk", "kr", "reg", "thn", "gb", "ns"])}
+};
+var MAX_FEEDS = 8;
+var DEFAULT_FEEDS = fl(['cf','k8','kr','thn','ns','dk','gb','hd']).map(function(f){return f[1];});
+
+function feedNote(f){ var h=f[1].replace(/^https?:\/\/(www\.)?/,'').split('/')[0]; return h+' · '+(f[2]==='full'?'texto completo, activa':f[2]==='ok'?'activa':f[2]==='?'?'sin comprobar':'añadida por ti'); }
+function byId(list,id){ for(var i=0;i<list.length;i++){ if(String(list[i].id)===String(id)) return list[i]; } return null; }
+function jsq(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,' '); }
+function joinY(a){ return a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' y '+a[a.length-1]; }
+
+/* Respuestas -> campos del perfil que lee el workflow */
+function composeProfile(S){
+  var p = PROFILES[S.tema] || PROFILES['devops-cloud'];
+  var nivel = byId(NIVELES,S.nivel) || NIVELES[1], aud = byId(AUDIENCIAS,S.audiencia) || AUDIENCIAS[0];
+  var cierre = byId(CIERRES,S.cierre) || CIERRES[1];
+  var temas = (S.temas||[]).map(function(i){return p.temas[i];}).filter(Boolean);
+  var prio = (S.prioridad||[]).map(function(i){return p.prioridad[i];}).filter(Boolean).map(function(x){return x.charAt(0).toLowerCase()+x.slice(1);});
+  var evitar = (S.evitar||[]).map(function(id){var o=byId(AVOID,id);return o&&o.v;}).filter(Boolean);
+  var tonos = (S.tono||[]).map(function(id){var o=byId(TONOS,id);return o&&o.v;}).filter(Boolean);
+  var pil = (S.pilares||[]).map(function(i){return p.pilares[i];}).filter(Boolean);
+  return {
+    rol: nivel.v+' '+p.area,
+    temas: temas.join(', ') || 'tecnología',
+    prioridad: prio.join(', ') || 'noticias con consecuencias prácticas',
+    evitar: evitar.join(', ') || 'contenido patrocinado',
+    audiencia: aud.v,
+    tono: tonos.join(', ') || 'profesional, cercano y directo',
+    encabezado: cierre.e, lineas: cierre.l, hashtagsEjemplo: p.hashtagsEjemplo,
+    pilares: pil.length ? pil : p.pilares.slice(0,2)
+  };
+}
+function composeAjustes(S){
+  var l = byId(LONGITUDES,S.longitud) || LONGITUDES[1];
+  return { idioma:S.idioma||'español', palabrasMin:l.min, palabrasMax:l.max, hashtags:S.hashtags||'4-6', diasMax:+S.antiguedad||7 };
+}
+function defaultsFor(tema){
+  var p = PROFILES[tema];
+  return { tema:tema, temas:p.temasDef.slice(), prioridad:p.prioridadDef.slice(), tono:p.tono.slice(), cierre:p.cierre, audiencia:p.audiencia,
+           pilares:p.pilares.map(function(_,i){return i;}), evitar:AVOID_DEF.slice() };
+}
+
+function ajustesBlock(aj){
+  return "const AJUSTES = {\n" +
+    "  idioma: '" + jsq(aj.idioma) + "',   // idioma de los posts\n" +
+    "  palabrasMin: " + (aj.palabrasMin|0) + ",    // longitud mínima del post (palabras)\n" +
+    "  palabrasMax: " + (aj.palabrasMax|0) + ",    // longitud máxima del post (palabras)\n" +
+    "  hashtags: '" + jsq(aj.hashtags) + "',     // nº de hashtags al final\n" +
+    "  diasMax: " + (aj.diasMax|0) + ",          // antigüedad máxima de las noticias (días)\n};";
+}
+function perfilBlock(f){
+  var p = (f.pilares||[]).filter(function(x){return String(x).trim();}).map(function(x){return "'" + jsq(x) + "'";}).join(', ');
+  return "  'personalizado': {\n" +
+    "    // Generado por el configurador\n" +
+    "    rol: '" + jsq(f.rol) + "',\n" +
+    "    temas: '" + jsq(f.temas) + "',\n" +
+    "    prioridad: '" + jsq(f.prioridad) + "',\n" +
+    "    evitar: '" + jsq(f.evitar) + "',\n" +
+    "    audiencia: '" + jsq(f.audiencia) + "',\n" +
+    "    tono: '" + jsq(f.tono) + "',\n" +
+    "    encabezado: '" + jsq(f.encabezado) + "',\n" +
+    "    lineas: '" + jsq(f.lineas) + "',\n" +
+    "    hashtagsEjemplo: '" + jsq(f.hashtagsEjemplo) + "',\n" +
+    "    pilares: [" + p + "],\n" +
+    "  },\n};";
+}
+function selectionPrompt(f){
+  return "Seleccionas noticias para el LinkedIn de " + f.rol + " que quiere mostrar criterio profesional. Elige la noticia MÁS útil para su audiencia (" + f.audiencia + "). Temas de interés: " + f.temas + ". Prioriza " + f.prioridad + ". Evita que todo sea IA. No elijas " + f.evitar + ". Responde en index el número de la noticia elegida (empezando en 1). Casi siempre habrá alguna válida: una noticia de tecnología con impacto práctico vale aunque no sea perfecta. Responde 0 solo si absolutamente ninguna trata de tecnología.";
+}
+
+/* Los 4 nodos RSS del flujo: lo elegido primero y el resto se completa con feeds de la plantilla y los de siempre */
+function feedPlan(S){
+  var out=[], tema=PROFILES[S.tema];
+  function add(u){ u=String(u||'').trim(); if(u && out.indexOf(u)<0 && out.length<MAX_FEEDS) out.push(u); }
+  (S.feeds||[]).forEach(add);
+  var chosen=out.length;
+  if(tema) tema.feeds.forEach(function(f){add(f[1]);});
+  DEFAULT_FEEDS.forEach(add);
+  return {list:out, chosen:chosen, filled:out.slice(chosen)};
+}
+
+/* Validaciones de claves (blandas: avisan, no bloquean, salvo el chat ID) */
+function cleanBearer(v){ return String(v||'').trim().replace(/^bearer\s+/i,''); }
+function checkKey(kind,v){
+  v = String(v||'').trim(); if(!v) return {ok:true,empty:true};
+  if(/\s/.test(v)) return {ok:false,msg:'Tiene espacios: copia solo la clave.'};
+  if(kind==='tg')  return /^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(v) ? {ok:true} : {ok:false,msg:'No tiene el formato de un token de BotFather (números, dos puntos y letras).'};
+  if(kind==='chat')return /^-?\d{5,15}$/.test(v) ? {ok:true} : {ok:false,msg:'El chat ID son solo números.'};
+  if(kind==='gem') return /^AIza[0-9A-Za-z_-]{30,}$/.test(v) ? {ok:true} : {ok:true,soft:'No empieza por «AIza», que es lo habitual. Si es una clave nueva de Google puede ser correcto.'};
+  if(kind==='pol') return /^(sk|pk)_[A-Za-z0-9]{8,}$/.test(cleanBearer(v)) ? {ok:true} : {ok:true,soft:'Las claves de Pollinations suelen empezar por «sk_».'};
+  if(kind==='pex') return v.length>=20 ? {ok:true} : {ok:false,msg:'Parece demasiado corta.'};
+  if(kind==='person') return /^[A-Za-z0-9_-]{4,40}$/.test(v) ? {ok:true} : {ok:false,msg:'Solo letras, números, guion y guion bajo.'};
+  if(kind==='dom') return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(cleanDomain(v)) ? {ok:true} : {ok:false,msg:'Escribe solo el dominio, por ejemplo mi-nombre.ngrok-free.dev'};
+  if(kind==='ngrok')return /^[A-Za-z0-9_]{20,}$/.test(v) ? {ok:true} : {ok:true,soft:'Un token de ngrok suele ser largo y sin espacios. Revisa que lo copiaste entero.'};
+  if(kind==='cont')return /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(v) ? {ok:true} : {ok:false,msg:'Nombre de contenedor no válido.'};
+  return {ok:true};
+}
+function cleanDomain(v){ return String(v||'').trim().replace(/^https?:\/\//i,'').replace(/\/.*$/,''); }
+function randId(){ var c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',s='',i; var a=(typeof crypto!=='undefined'&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(16)):null; for(i=0;i<16;i++) s+=c[(a?a[i]:Math.floor(Math.random()*256))%c.length]; return s; }
+
+function randHex(n){ var a=(typeof crypto!=='undefined'&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(n)):null,s='',i,h; for(i=0;i<n;i++){ h=((a?a[i]:Math.floor(Math.random()*256))).toString(16); s+=(h.length<2?'0':'')+h; } return s; }
+function randPass(n){ var c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',s='',i,a=(typeof crypto!=='undefined'&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(n)):null; for(i=0;i<n;i++) s+=c[(a?a[i]:Math.floor(Math.random()*256))%c.length]; return s; }
+function profilesValue(K){ var p=[]; if(K.monitoring) p.push('monitoring'); if(K.admin) p.push('admin'); return p.join(','); }
+/* Contenido del .env de infrastructure/. Las claves aleatorias se crean una vez por sesion (K.gen) */
+function envFile(K){
+  K.gen = K.gen || {key:randHex(24), pass:randPass(18), graf:randPass(18)};
+  var dom = cleanDomain(K.dom), tz='Europe/Madrid';
+  try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
+  var L=['# Generado por el configurador. NO lo subas a git ni lo compartas: lleva claves.','',
+   'TZ='+tz,'COMPOSE_PROFILES='+profilesValue(K),'',
+   'N8N_PORT=5678','N8N_BASIC_AUTH_ACTIVE=true','N8N_BASIC_AUTH_USER=admin','N8N_BASIC_AUTH_PASSWORD='+K.gen.pass,
+   'N8N_ENCRYPTION_KEY='+K.gen.key,'N8N_DATA_PATH=./volumes/n8n','',
+   'N8N_PROTOCOL=https','N8N_HOST='+(dom||'TU-DOMINIO.ngrok-free.dev'),'WEBHOOK_URL=https://'+(dom||'TU-DOMINIO.ngrok-free.dev'),
+   'NGROK_AUTHTOKEN='+(K.ngrok||'PON-AQUI-TU-TOKEN-DE-NGROK'),'',
+   'TELEGRAM_BOT_TOKEN='+(K.tg||'token-de-botfather'),'TELEGRAM_ALLOWED_CHAT_ID='+(K.chat||'tu-chat-id'),'',
+   'GRAFANA_ADMIN_PASSWORD='+K.gen.graf,''];
+  var miss=[]; if(!dom) miss.push('dominio de ngrok'); if(!K.ngrok) miss.push('token de ngrok');
+  return {text:L.join('\n'), missing:miss};
+}
+
+/* Genera el workflow, las credenciales y los scripts */
+function buildPackage(baseText, S, K){
+  var wf = JSON.parse(baseText), i, node = null;
+  for(i=0;i<wf.nodes.length;i++){ if(wf.nodes[i].name==='Preparar candidatas') node = wf.nodes[i]; }
+  if(!node) throw new Error('No se encontró el nodo "Preparar candidatas" en el workflow base.');
+  var code = node.parameters.jsCode;
+  var r1=/const PERFIL = '[^']*';/, r2=/const AJUSTES = \{[\s\S]*?\n\};/, r3=/  'personalizado': \{[\s\S]*?\n  \},\n\};/;
+  if(!r1.test(code)||!r2.test(code)||!r3.test(code)) throw new Error('El workflow base no tiene el formato esperado (PERFIL/AJUSTES/personalizado).');
+  var f = composeProfile(S), aj = composeAjustes(S);
+  code = code.replace(r1,function(){return "const PERFIL = 'personalizado';";}).replace(r2,function(){return ajustesBlock(aj);}).replace(r3,function(){return perfilBlock(f);});
+  node.parameters.jsCode = code;
+  var rss = wf.nodes.filter(function(n){return n.type==='n8n-nodes-base.rssFeedRead';});
+  var feeds = feedPlan(S).list;
+  for(i=0;i<rss.length;i++){ if(feeds[i]) rss[i].parameters.url = feeds[i]; }
+
+  // Credenciales que se pueden importar solas
+  var creds = [], ids = {};
+  function addCred(type,name,data){ var id = randId(); ids[type]=id; creds.push({id:id,name:name,type:type,data:data}); }
+  if(K.tg)  addCred('telegramApi','Telegram account',{accessToken:K.tg,baseUrl:'https://api.telegram.org'});
+  if(K.gem) addCred('googlePalmApi','Google Gemini(PaLM) Api account',{host:'https://generativelanguage.googleapis.com',apiKey:K.gem});
+  if(K.pol) addCred('httpHeaderAuth','Pollinations API',{name:'Authorization',value:'Bearer '+cleanBearer(K.pol)});
+  wf.nodes.forEach(function(n){ if(!n.credentials) return; Object.keys(n.credentials).forEach(function(t){ if(ids[t]) n.credentials[t] = {id:ids[t], name:n.credentials[t].name}; }); });
+
+  var text = JSON.stringify(wf,null,2)+"\n", pending = [];
+  if(K.chat) text = text.split('TELEGRAM_CHAT_ID').join(K.chat); else pending.push('TELEGRAM_CHAT_ID');
+  if(K.person) text = text.split('LINKEDIN_PERSON_ID').join(K.person); else pending.push('LINKEDIN_PERSON_ID');
+  if(K.pex) text = text.split('PEXELS_API_KEY').join(K.pex); else if(text.indexOf('PEXELS_API_KEY')>=0) pending.push('PEXELS_API_KEY');
+  JSON.parse(text);
+
+  var cont = K.cont || 'ia-local-n8n', files = [];
+  files.push({name:'agente-linkedin.json', content:text});
+  if(creds.length) files.push({name:'credenciales.json', content:JSON.stringify(creds,null,2)+"\n"});
+  files.push({name:'tabla-publicaciones.csv', content:'fecha,titulo,texto,fuente_imagen,image_url,source_title,source_url\n"2000-01-01 00:00","ejemplo (borra esta fila)","ejemplo","ninguna","","",""\n'});
+  files.push({name:'instalar.bat', content:batScript(cont,creds.length>0).replace(/\r?\n/g,'\r\n')});
+  files.push({name:'instalar.sh', content:shScript(cont,creds.length>0)});
+  var env = envFile(K);
+  files.push({name:'infrastructure.env', content:env.text});
+  files.push({name:'LEEME.txt', content:readme(creds.length>0,pending,cont,env.missing,profilesValue(K)).replace(/\r?\n/g,'\r\n')});
+  return { files:files, pending:pending, envMissing:env.missing, creds:creds.map(function(c){return c.type;}), workflow:JSON.parse(text) };
+}
+function batScript(cont,hasCreds){
+  var L=['@echo off','setlocal','set CONT='+cont,'cd /d "%~dp0"','echo Instalando en el contenedor %CONT% ...',
+   'docker ps --format "{{.Names}}" | findstr /x "%CONT%" >nul','if errorlevel 1 (echo No encuentro el contenedor %CONT%. Arranca el stack con start.bat y vuelve a ejecutar este archivo. & pause & exit /b 1)'];
+  if(hasCreds) L.push('docker cp credenciales.json %CONT%:/tmp/credenciales.json','if errorlevel 1 goto fallo','docker exec %CONT% n8n import:credentials --input=/tmp/credenciales.json','if errorlevel 1 goto fallo');
+  L.push('docker cp agente-linkedin.json %CONT%:/tmp/agente-linkedin.json','if errorlevel 1 goto fallo','docker exec %CONT% n8n import:workflow --input=/tmp/agente-linkedin.json','if errorlevel 1 goto fallo',
+   'docker exec -u root %CONT% rm -f /tmp/credenciales.json /tmp/agente-linkedin.json');
+  if(hasCreds) L.push('del /q credenciales.json');
+  L.push('docker restart %CONT% >nul','echo.','echo Listo. Abre n8n, crea la tabla de datos y conecta LinkedIn (mira LEEME.txt).','echo Por seguridad, borra tambien este ZIP y la carpeta donde lo descomprimiste.','pause','exit /b 0',':fallo','echo.','echo Algo ha fallado. Copia el mensaje de arriba y revisa LEEME.txt.','pause','exit /b 1');
+  return L.join('\n')+'\n';
+}
+function shScript(cont,hasCreds){
+  var L=['#!/usr/bin/env bash','set -e','CONT="'+cont+'"','cd "$(dirname "$0")"','docker ps --format "{{.Names}}" | grep -qx "$CONT" || { echo "No encuentro el contenedor $CONT. Arranca el stack y repite."; exit 1; }'];
+  if(hasCreds) L.push('docker cp credenciales.json "$CONT":/tmp/credenciales.json','docker exec "$CONT" n8n import:credentials --input=/tmp/credenciales.json');
+  L.push('docker cp agente-linkedin.json "$CONT":/tmp/agente-linkedin.json','docker exec "$CONT" n8n import:workflow --input=/tmp/agente-linkedin.json','docker exec -u root "$CONT" rm -f /tmp/credenciales.json /tmp/agente-linkedin.json');
+  if(hasCreds) L.push('rm -f credenciales.json');
+  L.push('docker restart "$CONT" >/dev/null','echo "Listo. Abre n8n, crea la tabla de datos y conecta LinkedIn (mira LEEME.txt)."','echo "Por seguridad, borra este ZIP y la carpeta donde lo descomprimiste."');
+  return L.join('\n')+'\n';
+}
+function readme(hasCreds,pending,cont,envMissing,profs){
+  return ['AGENTE DE LINKEDIN PARA N8N - PAQUETE GENERADO','',
+  'ATENCION: esta carpeta puede contener tus claves ('+(hasCreds?'credenciales.json y agente-linkedin.json':'agente-linkedin.json')+').',
+  'Cuando termines, BORRA el ZIP y la carpeta. No los subas a ningun sitio.','',
+  'QUE HAY AQUI','- agente-linkedin.json : el flujo ya configurado',hasCreds?'- credenciales.json : tus claves, listas para importar en n8n':'- (sin credenciales: las crearas dentro de n8n)',
+  '- tabla-publicaciones.csv : estructura de la tabla de datos','- instalar.bat / instalar.sh : importan todo en tu n8n de Docker (contenedor '+cont+')','',
+  '- infrastructure.env : la configuracion de Docker ya generada (con claves aleatorias)','',
+  'PASOS','0. Copia infrastructure.env dentro de la carpeta infrastructure/ del repositorio con el nombre .env'+(envMissing&&envMissing.length?' y rellena: '+envMissing.join(', ')+'.':'.'),'1. Arranca el stack: infrastructure/start.bat (Windows) o ./start.sh (Linux/Mac). Servicios: n8n y ngrok'+(profs?' + perfiles '+profs:'')+'.','2. Ejecuta instalar.bat (Windows) o instalar.sh (Linux/Mac). Importa '+(hasCreds?'las credenciales y ':'')+'el flujo.',
+  '3. En n8n: Data tables > Create Data table > Import CSV, con tabla-publicaciones.csv y el nombre "Publicaciones LinkedIn". Borra la fila de ejemplo.',
+  '4. Abre el flujo y, en los dos nodos de tabla ("Leer publicadas" y "Registrar publicacion"), elige tu tabla.',
+  '5. Crea la credencial de LinkedIn (LinkedIn OAuth2 API) y pulsa Connect. Mira la guia de instalacion, apartado 5.',
+  pending.length?'6. Marcadores que quedan por sustituir: '+pending.join(', ')+'.':'6. No quedan marcadores por sustituir.',
+  '7. Publica el flujo (interruptor) y envia /generar a tu bot.','',
+  'Si algo falla: docs/guia-de-instalacion.md y docs/errores-y-soluciones.md del repositorio.'].join('\n')+'\n';
+}
+
+/* ZIP sin compresión (método "store") */
+var CRC_T=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  var enc=new TextEncoder(), parts=[], cd=[], off=0, d=new Date();
+  var dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF, dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  function u16(v){return [v&255,(v>>8)&255];} function u32(v){return [v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];}
+  files.forEach(function(f){
+    var name=enc.encode(f.name), data=enc.encode(f.content), crc=crc32(data);
+    var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(dt),u16(dd),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0));
+    parts.push(new Uint8Array(lh),name,data);
+    cd.push({name:name,crc:crc,size:data.length,off:off});
+    off+=lh.length+name.length+data.length;
+  });
+  var cdStart=off, cdParts=[];
+  cd.forEach(function(e){
+    var h=[].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(dt),u16(dd),u32(e.crc),u32(e.size),u32(e.size),u16(e.name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(e.off));
+    cdParts.push(new Uint8Array(h),e.name); off+=h.length+e.name.length;
+  });
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(cd.length),u16(cd.length),u32(off-cdStart),u32(cdStart),u16(0)));
+  return new Blob(parts.concat(cdParts,[end]),{type:'application/zip'});
+}
+if (typeof module !== 'undefined') module.exports = { PROFILES, NIVELES, AUDIENCIAS, TONOS, CIERRES, AVOID, LONGITUDES, ANTIGUEDADES, composeProfile, composeAjustes, defaultsFor, buildPackage, feedPlan, selectionPrompt, checkKey, cleanDomain, cleanBearer, makeZip, crc32, DEFAULT_FEEDS };
+</script>
+
+<script id="ui">
+(function(){
+  if (typeof document === 'undefined') return;
+  var $=function(s,c){return (c||document).querySelector(s);}, $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
+  var themeBtn=document.getElementById('theme');
+  function paintTheme(){var d=document.documentElement.getAttribute('data-theme')==='dark'; themeBtn.querySelector('.tl').textContent=d?'Modo claro':'Modo oscuro'; themeBtn.setAttribute('aria-pressed',d?'true':'false');}
+  themeBtn.onclick=function(){var d=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'; document.documentElement.setAttribute('data-theme',d); try{localStorage.setItem('cfg-tema',d);}catch(e){} paintTheme();};
+  paintTheme();
+  document.getElementById('wipe').onclick=function(){try{localStorage.removeItem('cfg-agente-linkedin-v2');}catch(e){} location.reload();};
+  var baseText=document.getElementById('base-workflow').textContent;
+  var S=Object.assign({tema:null,nivel:'jun',longitud:'med',idioma:'español',hashtags:'4-6',antiguedad:7,feeds:DEFAULT_FEEDS.slice(),customFeed:''}, defaultsFor('ciberseguridad'));
+  S.tema=null; // el primer paso lo pide
+  var K={tg:'',chat:'',gem:'',pol:'',pex:'',person:'',dom:'',ngrok:'',monitoring:false,admin:false,cont:'ia-local-n8n'};  // solo en memoria, nunca se guarda
+  var skip={tg:false,gem:false,li:false,img:false};
+  var cur=0, prevSig='';
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function toast(m){var t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(toast._t);toast._t=setTimeout(function(){t.className='toast';},2600);}
+  function save(){try{localStorage.setItem('cfg-agente-linkedin-v2',JSON.stringify(S));}catch(e){}}
+  function load(){try{var s=JSON.parse(localStorage.getItem('cfg-agente-linkedin-v2')||'null');if(s&&(s.tema===null||PROFILES[s.tema])){Object.assign(S,s);}}catch(e){}}
+  function prof(){return PROFILES[S.tema]||null;}
+  function mask(v){return v?(v.length>8?v.slice(0,3)+'…'+v.slice(-3):'•••'):'';}
+
+  /* ---------- componentes ---------- */
+  function optList(opts){ // opts: {items:[{id,title,desc}], multi, selected:[], max, onChange, two}
+    var wrap=document.createElement('div'); wrap.className='opts'+(opts.two?' two':'');
+    var name='g'+Math.random().toString(36).slice(2,7);
+    function paint(){ $$('.opt',wrap).forEach(function(l){ var on=opts.selected.indexOf(l.dataset.id)>=0; l.classList.toggle('on',on); $('input',l).checked=on; l.classList.toggle('dis', opts.multi&&opts.max&&!on&&opts.selected.length>=opts.max); }); }
+    opts.items.forEach(function(it){
+      var l=document.createElement('label'); l.className='opt '+(opts.multi?'multi':'single'); l.dataset.id=String(it.id);
+      l.innerHTML='<input type="'+(opts.multi?'checkbox':'radio')+'" name="'+name+'"><span class="mk"></span><span><b>'+esc(it.title)+'</b>'+(it.desc?'<small>'+esc(it.desc)+'</small>':'')+'</span>';
+      $('input',l).addEventListener('change',function(){
+        var id=String(it.id), i=opts.selected.indexOf(id);
+        if(opts.multi){ if(i>=0) opts.selected.splice(i,1); else { if(opts.max&&opts.selected.length>=opts.max){paint();return;} opts.selected.push(id); } }
+        else { opts.selected.length=0; opts.selected.push(id); }
+        paint(); opts.onChange(opts.selected.slice());
+      });
+      wrap.appendChild(l);
+    }); paint(); return wrap;
+  }
+  function seg(items,value,onChange){
+    var w=document.createElement('div'), name='s'+Math.random().toString(36).slice(2,7); w.className='seg'; w.setAttribute('role','radiogroup');
+    w.innerHTML=items.map(function(it){return '<label><input type="radio" name="'+name+'" value="'+esc(it.id)+'"'+(String(it.id)===String(value)?' checked':'')+'><span>'+esc(it.t)+(it.sub?' <small style="opacity:.7">'+esc(it.sub)+'</small>':'')+'</span></label>';}).join('');
+    $$('input',w).forEach(function(i){i.addEventListener('change',function(){onChange(i.value);});}); return w;
+  }
+  function group(title,sub,el){var g=document.createElement('div');g.className='group';g.innerHTML='<h3>'+esc(title)+'</h3>'+(sub?'<p>'+esc(sub)+'</p>':'');g.appendChild(el);return g;}
+  function msg(kind,text){return '<div class="msg '+kind+'">'+text+'</div>';}
+
+  function keyField(o){ // o:{label,kind,hint,secret,get,set,placeholder,checkBtn:{label,run}}
+    var w=document.createElement('label'); w.className='fld';
+    w.innerHTML='<span>'+esc(o.label)+'</span><div class="keyrow"><input type="'+(o.secret?'password':'text')+'" autocomplete="off" spellcheck="false" placeholder="'+esc(o.placeholder||'')+'"></div>'+(o.hint?'<small>'+o.hint+'</small>':'')+'<div class="fb"></div>';
+    var inp=$('input',w), fb=$('.fb',w), row=$('.keyrow',w); inp.value=o.get();
+    function upd(){ var v=inp.value.trim(); o.set(v); var r=checkKey(o.kind,v); inp.classList.toggle('bad',!r.ok&&!r.empty); inp.classList.toggle('fine',r.ok&&!r.empty&&!r.soft);
+      fb.innerHTML=r.empty?'':(!r.ok?msg('bad',esc(r.msg)):(r.soft?msg('warn',esc(r.soft)):'')); refreshNodes(); }
+    inp.addEventListener('input',upd); upd();
+    if(o.secret){ var b=document.createElement('button'); b.type='button'; b.className='btn line sm'; b.textContent='Ver'; b.onclick=function(){var s=inp.type==='password';inp.type=s?'text':'password';b.textContent=s?'Ocultar':'Ver';}; row.appendChild(b); }
+    if(o.checkBtn){ var c=document.createElement('button'); c.type='button'; c.className='btn line sm'; c.textContent=o.checkBtn.label; c.onclick=function(){o.checkBtn.run(inp,fb,upd);}; row.appendChild(c); }
+    return w;
+  }
+  function how(title,steps){var d=document.createElement('details');d.className='how';d.innerHTML='<summary>'+esc(title)+'</summary><ol>'+steps.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>';return d;}
+
+  /* ---------- pantallas ---------- */
+  var SCREENS=[
+   {id:'inicio',node:null,render:function(el){
+     el.innerHTML='<h1>Configura tu agente de LinkedIn</h1><p class="lead">Respondes unas preguntas sobre ti y sobre lo que quieres publicar, pegas tus claves y descargas un paquete que se instala con un doble clic.</p>'+
+      '<div class="safe"><span aria-hidden="true">🔒</span><span>Lo que escribas aquí no sale de tu navegador. Las claves solo se guardan en memoria y se incluyen en los archivos que descargas tú.</span></div>'+
+      '<div class="sumgrid"><div><small>Tiempo</small><b>Unos 5 minutos</b></div><div><small>Obtienes</small><b>Flujo, credenciales e instalador</b></div><div><small>Necesitas</small><b>Docker con n8n en marcha</b></div></div>';}},
+   {id:'tema',node:'choose',title:'¿De qué quieres publicar?',help:'Es la base de todo lo demás. Después puedes ajustar los detalles.',render:function(el){
+     var items=Object.keys(PROFILES).map(function(k){return {id:k,title:PROFILES[k].name,desc:PROFILES[k].desc};});
+     el.appendChild(optList({items:items,selected:S.tema?[S.tema]:[],onChange:function(v){var k=v[0]; if(S.tema!==k){ var keep={nivel:S.nivel,longitud:S.longitud,idioma:S.idioma,hashtags:S.hashtags,antiguedad:S.antiguedad,evitar:S.evitar}; Object.assign(S,defaultsFor(k),keep); S.feeds=PROFILES[k].feeds.slice(0,MAX_FEEDS).map(function(f){return f[1];}); } save(); refreshNodes(); nextEnabled();},two:true}));}, valid:function(){return !!S.tema;}},
+   {id:'nivel',node:'choose',title:'¿Quién eres en el sector?',help:'Con esto el agente sabe desde dónde escribe.',render:function(el){
+     el.appendChild(optList({items:NIVELES.map(function(n){return {id:n.id,title:n.t,desc:n.d};}),selected:[S.nivel],onChange:function(v){S.nivel=v[0];save();refreshNodes();}}));}},
+   {id:'audiencia',node:'write',title:'¿Quién va a leerte?',help:'Cambia el nivel de explicación y el enfoque de los posts.',render:function(el){
+     el.appendChild(optList({items:AUDIENCIAS.map(function(n){return {id:n.id,title:n.t,desc:n.d};}),selected:[S.audiencia],onChange:function(v){S.audiencia=v[0];save();refreshNodes();}}));}},
+   {id:'temas',node:'choose',title:'¿Qué temas te interesan?',help:'Elige entre 1 y 6. Con ellos el agente decide qué noticias le encajan.',render:function(el){
+     var p=prof(); el.appendChild(optList({two:true,multi:true,max:6,items:p.temas.map(function(t,i){return {id:i,title:t};}),selected:S.temas.map(String),onChange:function(v){S.temas=v.map(Number);save();refreshNodes();nextEnabled();}}));},valid:function(){return S.temas.length>0;}},
+   {id:'prioridad',node:'choose',title:'¿Qué noticias deberían ganar?',help:'Cuando haya varias candidatas, el agente elige la que cumpla mejor esto.',render:function(el){
+     var p=prof(); el.appendChild(optList({multi:true,max:4,items:p.prioridad.map(function(t,i){return {id:i,title:t};}),selected:S.prioridad.map(String),onChange:function(v){S.prioridad=v.map(Number);save();refreshNodes();nextEnabled();}}));},valid:function(){return S.prioridad.length>0;}},
+   {id:'evitar',node:'choose',title:'¿Qué no quieres ver nunca?',help:'El agente descartará esto aunque aparezca en tus fuentes.',render:function(el){
+     el.appendChild(optList({two:true,multi:true,items:AVOID.map(function(a){return {id:a.id,title:a.t};}),selected:S.evitar.slice(),onChange:function(v){S.evitar=v;save();refreshNodes();}}));}},
+   {id:'tono',node:'write',title:'¿Cómo quieres sonar?',help:'Elige hasta dos.',render:function(el){
+     el.appendChild(optList({two:true,multi:true,max:2,items:TONOS.map(function(a){return {id:a.id,title:a.t};}),selected:S.tono.slice(),onChange:function(v){S.tono=v;save();refreshNodes();nextEnabled();}}));},valid:function(){return S.tono.length>0;}},
+   {id:'post',node:'write',title:'¿Cómo debe ser cada post?',help:'La estructura es siempre la misma: gancho, contexto, puntos clave, cierre, pregunta y hashtags.',render:function(el){
+     el.appendChild(group('Longitud','Palabras por post.',seg(LONGITUDES.map(function(l){return {id:l.id,t:l.t,sub:l.min+'–'+l.max};}),S.longitud,function(v){S.longitud=v;save();refreshNodes();})));
+     el.appendChild(group('Cierre del post','Es el bloque de recomendaciones antes de la pregunta final.',optList({items:CIERRES.map(function(c){return {id:c.id,title:c.t,desc:c.d};}),selected:[S.cierre],onChange:function(v){S.cierre=v[0];save();}})));
+     var sel=document.createElement('select'); sel.innerHTML=IDIOMAS.map(function(i){return '<option'+(i===S.idioma?' selected':'')+'>'+i+'</option>';}).join(''); sel.onchange=function(){S.idioma=sel.value;save();refreshNodes();};
+     var w1=document.createElement('div'); w1.style.maxWidth='260px'; w1.appendChild(sel); el.appendChild(group('Idioma de los posts','',w1));
+     el.appendChild(group('Hashtags al final','',seg([{id:'2-3',t:'2 a 3'},{id:'4-6',t:'4 a 6'},{id:'5-8',t:'5 a 8'}],S.hashtags,function(v){S.hashtags=v;save();})));}},
+   {id:'reserva',node:'choose',title:'Si un día no hay buena noticia, ¿sobre qué escribo?',help:'Son temas de reserva. Se usan solo cuando ninguna noticia vale la pena.',render:function(el){
+     var p=prof(); el.appendChild(optList({multi:true,items:p.pilares.map(function(t,i){return {id:i,title:t.charAt(0).toUpperCase()+t.slice(1)};}),selected:S.pilares.map(String),onChange:function(v){S.pilares=v.map(Number);save();nextEnabled();}}));},valid:function(){return S.pilares.length>0;}},
+   {id:'fuentes',node:'feeds',title:'¿De dónde salen las noticias?',help:'El flujo lee hasta ocho fuentes. Ya vienen marcadas las mejores para tu tema: quita las que no quieras o añade otra. Si dejas huecos, se rellenan solos.',render:function(el){
+     var p=prof(), all=p.feeds.slice(); S.feeds.forEach(function(u){ if(!all.some(function(f){return f[1]===u;})) all.push([u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0],u]); });
+     el.appendChild(optList({multi:true,max:MAX_FEEDS,items:all.map(function(f){return {id:f[1],title:f[0],desc:feedNote(f)};}),selected:S.feeds.slice(0,MAX_FEEDS),onChange:function(v){S.feeds=v;save();refreshNodes();nextEnabled();showPlan();}}));
+     var add=document.createElement('label'); add.className='fld'; add.style.marginTop='18px'; add.innerHTML='<span>¿Quieres otro feed?</span><div class="keyrow"><input type="text" placeholder="https://…/feed" id="cf"><button type="button" class="btn line sm" id="cfb">Añadir</button></div><small>Debe traer el texto completo de cada noticia. Si una entrada tiene menos de 500 caracteres, el flujo la descarta.</small>';
+     el.appendChild(add); $('#cfb',add).onclick=function(){var u=$('#cf',add).value.trim(); if(!/^https?:\/\/\S+$/.test(u)){toast('Escribe una dirección que empiece por https://');return;} if(S.feeds.indexOf(u)<0){ if(S.feeds.length>=MAX_FEEDS){toast('Ya tienes ocho fuentes. Quita alguna para añadir otra.');return;} S.feeds.unshift(u); } save(); render();};
+     el.appendChild(group('Antigüedad máxima de las noticias','Las más viejas se descartan.',seg(ANTIGUEDADES,S.antiguedad,function(v){S.antiguedad=+v;save();refreshNodes();})));
+     var plan=document.createElement('div'); plan.id='plan'; plan.style.marginTop='6px'; el.appendChild(plan);
+     function showPlan(){ var fp=feedPlan(S); plan.innerHTML=fp.filled.length?msg('info','Elegiste '+fp.chosen+'. Los '+fp.filled.length+' huecos restantes se rellenarán con: '+fp.filled.map(function(u){return esc(u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]);}).join(', ')+'.'):''; }
+     window.showPlan=showPlan; showPlan();
+     var n=document.createElement('div'); n.innerHTML=msg('info','Comprobado el 17-12-2026: las marcadas «texto completo» y «activa» respondían con noticias recientes. Las «sin comprobar» son webs conocidas, pero no pude abrir su feed desde aquí: si una falla, n8n la salta y usa las demás.'); el.appendChild(n);}, valid:function(){return S.feeds.length>0;}},
+   {id:'telegram',node:'trigger',title:'Conecta tu bot de Telegram',help:'Con el bot recibes las propuestas y las apruebas con un botón.',skippable:'tg',render:function(el){
+     el.appendChild(how('Cómo consigo el token',['Abre <a href="https://telegram.me/BotFather" target="_blank" rel="noopener">BotFather</a> en Telegram y envía <code>/newbot</code>.','Elige un nombre y un usuario que acabe en <code>bot</code>.','BotFather te responde con el token. Cópialo y pégalo aquí.']));
+     el.appendChild(keyField({label:'Token del bot',kind:'tg',secret:true,placeholder:'123456789:AAH…',get:function(){return K.tg;},set:function(v){K.tg=v;},
+       checkBtn:{label:'Comprobar',run:function(inp,fb){ if(!checkKey('tg',K.tg).ok||!K.tg){fb.innerHTML=msg('bad','Pega primero un token válido.');return;} fb.innerHTML=msg('info','Comprobando con Telegram…');
+         fetch('https://api.telegram.org/bot'+encodeURIComponent(K.tg)+'/getMe').then(function(r){return r.json();}).then(function(j){ fb.innerHTML=j.ok?msg('ok','Bot encontrado: @'+esc(j.result.username)):msg('bad','Telegram dice: '+esc(j.description||'token no válido')); }).catch(function(){fb.innerHTML=msg('warn','No he podido conectar desde el navegador. No pasa nada: el token se comprobará al usarlo.');}); }}}));
+     var chat=keyField({label:'Tu chat ID',kind:'chat',placeholder:'123456789',hint:'Es el número de tu conversación con el bot. Escribe «hola» a tu bot y pulsa Detectar.',get:function(){return K.chat;},set:function(v){K.chat=v;},
+       checkBtn:{label:'Detectar',run:function(inp,fb,upd){ if(!K.tg||!checkKey('tg',K.tg).ok){fb.innerHTML=msg('bad','Pega antes el token del bot.');return;} fb.innerHTML=msg('info','Buscando tu mensaje…');
+         fetch('https://api.telegram.org/bot'+encodeURIComponent(K.tg)+'/getUpdates').then(function(r){return r.json();}).then(function(j){
+           if(!j.ok){fb.innerHTML=msg('bad','Telegram dice: '+esc(j.description||'error')+'. Si ya publicaste un flujo con este bot, desactívalo un momento o escribe el ID a mano.');return;}
+           var m=(j.result||[]).map(function(u){return (u.message||u.edited_message||(u.callback_query&&u.callback_query.message)||{}).chat;}).filter(Boolean).pop();
+           if(!m){fb.innerHTML=msg('warn','No hay mensajes todavía. Escribe «hola» a tu bot en Telegram y vuelve a pulsar Detectar.');return;}
+           inp.value=String(m.id); upd(); fb.innerHTML=msg('ok','Chat detectado: '+esc(String(m.id))+(m.first_name?' ('+esc(m.first_name)+')':'')); }).catch(function(){fb.innerHTML=msg('warn','No he podido conectar desde el navegador. Escribe el ID a mano.');}); }}});
+     el.appendChild(chat);}},
+   {id:'gemini',node:'write',title:'Conecta Gemini',help:'Gemini elige la noticia y redacta el post.',skippable:'gem',render:function(el){
+     el.appendChild(how('Cómo consigo la clave',['Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta de Google.','Pulsa «Create API Key» y elige un proyecto nuevo o uno existente.','Copia la clave y pégala aquí.']));
+     el.appendChild(keyField({label:'Clave de Gemini',kind:'gem',secret:true,placeholder:'AIza…',get:function(){return K.gem;},set:function(v){K.gem=v;},
+       checkBtn:{label:'Comprobar',run:function(inp,fb){ if(!K.gem){fb.innerHTML=msg('bad','Pega primero la clave.');return;} fb.innerHTML=msg('info','Comprobando con Google…');
+         fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key='+encodeURIComponent(K.gem)).then(function(r){ fb.innerHTML=r.ok?msg('ok','La clave funciona.'):msg('bad','Google la rechaza (código '+r.status+'). Revisa que la copiaste entera.'); }).catch(function(){fb.innerHTML=msg('warn','No he podido conectar desde el navegador. La clave se comprobará al usarla.');}); }}}));}},
+   {id:'infra',node:'trigger',title:'¿Qué quieres que arranque con Docker?',help:'Lo básico es n8n y ngrok. La monitorización y Portainer son opcionales: puedes activarlas ahora o más tarde cambiando una línea del .env.',render:function(el){
+     el.appendChild(optList({multi:true,items:[{id:'monitoring',title:'Monitorización',desc:'Grafana, Prometheus y cAdvisor: gráficas del uso de CPU y memoria de tus contenedores.'},{id:'admin',title:'Portainer',desc:'Panel web para gestionar Docker. Necesita acceso al socket de Docker: actívalo solo si lo vas a usar.'}],selected:[K.monitoring?'monitoring':null,K.admin?'admin':null].filter(Boolean),onChange:function(v){K.monitoring=v.indexOf('monitoring')>=0;K.admin=v.indexOf('admin')>=0;refreshNodes();}}));
+     el.appendChild(how('Cómo consigo el dominio y el token de ngrok',['Crea una cuenta gratuita en <a href="https://dashboard.ngrok.com/signup" target="_blank" rel="noopener">ngrok</a>.','En <a href="https://dashboard.ngrok.com/domains" target="_blank" rel="noopener">Domains</a> reserva tu dominio gratuito (acaba en <code>.ngrok-free.dev</code>).','En <a href="https://dashboard.ngrok.com/get-started/your-authtoken" target="_blank" rel="noopener">Your Authtoken</a> copia el token.']));
+     el.appendChild(keyField({label:'Tu dominio de ngrok',kind:'dom',placeholder:'mi-nombre.ngrok-free.dev',get:function(){return K.dom;},set:function(v){K.dom=cleanDomain(v);}}));
+     el.appendChild(keyField({label:'Token de ngrok',kind:'ngrok',secret:true,get:function(){return K.ngrok;},set:function(v){K.ngrok=v.trim();}}));
+     var n=document.createElement('div'); n.innerHTML=msg('info','Las contraseñas de n8n y Grafana y la clave de cifrado se generan solas y van en el archivo <code>infrastructure.env</code>. Sin dominio y token, Telegram no podrá avisar a n8n.'); el.appendChild(n);}},
+   {id:'linkedin',node:'publish',title:'Prepara LinkedIn',help:'LinkedIn pide que la conexión la autorices tú, con un clic, dentro de n8n. Aquí te dejo todo preparado.',skippable:'li',render:function(el){
+     el.appendChild(how('Cómo creo la app de LinkedIn',['Abre <a href="https://www.linkedin.com/developers/apps/new" target="_blank" rel="noopener">LinkedIn Developers</a> y crea una app. Te pedirá una Página de empresa: si no tienes, puedes crear una sencilla desde el mismo formulario.','En la pestaña Products pide «Share on LinkedIn» y «Sign In with LinkedIn using OpenID Connect».','En Auth copia el Client ID y el Client Secret. Los pegarás en n8n, no aquí.','Añade en «Authorized redirect URLs» la dirección que te muestro más abajo.']));
+     el.appendChild(keyField({label:'Tu dominio de ngrok',kind:'dom',placeholder:'mi-nombre.ngrok-free.dev',hint:'Lo ves en <a href="https://dashboard.ngrok.com/domains" target="_blank" rel="noopener">el panel de ngrok</a>. Sirve para calcular la dirección de redirección.',get:function(){return K.dom;},set:function(v){K.dom=cleanDomain(v);}}));
+     var box=document.createElement('div'); box.id='redir'; el.appendChild(box);
+     function showRedir(){ var d=cleanDomain(K.dom); box.innerHTML=(d&&checkKey('dom',d).ok)?'<label class="fld"><span>Dirección de redirección para LinkedIn</span><input type="text" readonly value="https://'+esc(d)+'/rest/oauth2-credential/callback" onfocus="this.select()"><small>Cópiala en «Authorized redirect URLs» de tu app de LinkedIn.</small></label>':''; }
+     el.addEventListener('input',showRedir); showRedir();
+     el.appendChild(keyField({label:'Tu Person ID de LinkedIn (opcional)',kind:'person',hint:'Si no lo sabes, déjalo vacío: en n8n lo eliges en el nodo de LinkedIn.',get:function(){return K.person;},set:function(v){K.person=v;}}));}},
+   {id:'imagenes',node:'image',title:'Imágenes (opcional)',help:'Si no pones nada, los posts salen sin imagen. Con Pollinations, el agente genera una a medida; Pexels es la reserva.',skippable:'img',render:function(el){
+     el.appendChild(how('Cómo consigo las claves',['Pollinations: crea una cuenta y una clave en <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a>. Usa una clave secreta (empieza por <code>sk_</code>).','Pexels: <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a>. Cuando lo comprobé, estaban sin emitir claves nuevas, así que puede no ser posible.']));
+     el.appendChild(keyField({label:'Clave de Pollinations',kind:'pol',secret:true,placeholder:'sk_…',get:function(){return K.pol;},set:function(v){K.pol=v;}}));
+     el.appendChild(keyField({label:'Clave de Pexels (reserva)',kind:'pex',secret:true,get:function(){return K.pex;},set:function(v){K.pex=v;}}));}},
+   {id:'resultado',node:null,render:function(el){ renderResult(el); }}
+  ];
+
+  function renderResult(el){
+    var f=composeProfile(S), aj=composeAjustes(S), pk;
+    try{ pk=buildPackage(baseText,S,K); }catch(e){ el.innerHTML='<h2>No he podido generar el paquete</h2>'+msg('bad',esc(e.message)); return; }
+    var l=byId(LONGITUDES,S.longitud);
+    el.innerHTML='<h2>Tu paquete está listo</h2><p class="lead">Descárgalo, descomprímelo y ejecuta el instalador con Docker en marcha.</p>';
+    var sg=document.createElement('div'); sg.className='sumgrid';
+    var cr=pk.creds.length; sg.innerHTML=[['Tema',prof().name],['Escribes como',f.rol],['Para',f.audiencia],['Tono',f.tono],['Post',l.min+'–'+l.max+' palabras en '+aj.idioma],['Noticias de','últimos '+aj.diasMax+' días · '+feedPlan(S).list.length+' fuentes'],['Claves incluidas',cr?pk.creds.map(function(t){return {telegramApi:'Telegram',googlePalmApi:'Gemini',httpHeaderAuth:'Pollinations'}[t];}).join(', '):'ninguna: las crearás en n8n']].map(function(a){return '<div><small>'+esc(a[0])+'</small><b>'+esc(a[1])+'</b></div>';}).join('');
+    el.appendChild(sg);
+    var dl=document.createElement('div'); dl.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px';
+    dl.innerHTML='<button class="btn sig" id="dlzip">Descargar paquete (.zip)</button><button class="btn line" id="dlwf">Solo el flujo (.json)</button>';
+    el.appendChild(dl);
+    $('#dlzip').onclick=function(){ download(makeZip(pk.files),'agente-linkedin-paquete.zip'); toast('Paquete descargado'); };
+    $('#dlwf').onclick=function(){ download(new Blob([pk.files[0].content],{type:'application/json'}),'agente-linkedin.json'); };
+    if(cr||K.pex||K.chat||K.tg||K.ngrok) el.appendChild(Object.assign(document.createElement('div'),{innerHTML:msg('warn','El ZIP contiene tus claves. Cuando termines de instalar, <b>bórralo</b> junto con la carpeta donde lo descomprimiste. No lo subas a ningún sitio.')}));
+    var h=document.createElement('h3'); h.textContent='Qué hacer ahora'; h.style.margin='22px 0 6px'; el.appendChild(h);
+    var ol=document.createElement('ol'); ol.className='todo';
+    var cont=esc(K.cont);
+    var em=pk.envMissing&&pk.envMissing.length;
+    ol.innerHTML='<li><b>Descomprime el ZIP</b> y copia <code>infrastructure.env</code> dentro de la carpeta <code>infrastructure/</code> del repositorio con el nombre <code>.env</code>'+(em?' (rellena antes: '+pk.envMissing.join(', ')+')':'')+'.</li>'+
+      '<li><b>Arranca Docker:</b> <code>start.bat</code> en Windows o <code>./start.sh</code> en Linux y macOS.'+(K.monitoring?' Grafana quedará en <code>localhost:3000</code>.':'')+'</li>'+
+      '<li><b>Ejecuta <code>instalar.bat</code></b> (Windows) o <code>instalar.sh</code>. Importa '+(cr?'tus claves y ':'')+'el flujo en el contenedor <code>'+cont+'</code> y borra los archivos temporales.</li>'+
+      '<li><b>Crea la tabla de datos:</b> en n8n, Data tables, Create Data table, Import CSV con <code>tabla-publicaciones.csv</code>, nombre «Publicaciones LinkedIn». Borra la fila de ejemplo. Luego elige esa tabla en los nodos «Leer publicadas» y «Registrar publicación».</li>'+
+      '<li><b>Conecta LinkedIn:</b> crea la credencial «LinkedIn OAuth2 API» con el Client ID y el Secret y pulsa Connect.</li>'+
+      (pk.pending.length?'<li><b>Marcadores que quedan:</b> '+pk.pending.map(function(x){return '<code>'+esc(x)+'</code>';}).join(' ')+' (están dentro del flujo; la guía explica cada uno).</li>':'')+
+      '<li><b>Publica el flujo</b> con el interruptor y envía <code>/generar</code> a tu bot. Prueba varias veces con «Generar otra» antes de publicar de verdad.</li>';
+    el.appendChild(ol);
+    var det=document.createElement('details'); det.className='how'; det.innerHTML='<summary>Ver la instrucción con la que Gemini elegirá tus noticias</summary><div style="padding:0 16px 14px"><div class="promptbox">'+esc(selectionPrompt(f))+'</div></div>'; el.appendChild(det);
+    var adv=document.createElement('details'); adv.className='how'; adv.innerHTML='<summary>Ajustes avanzados</summary><div style="padding:0 16px 14px"></div>';
+    $('div',adv).appendChild(keyField({label:'Nombre del contenedor de n8n',kind:'cont',hint:'Si usas el docker-compose de este repositorio, es <code>ia-local-n8n</code>. Cámbialo aquí antes de descargar.',get:function(){return K.cont;},set:function(v){K.cont=v||'ia-local-n8n';}}));
+    var reb=document.createElement('button'); reb.className='btn line sm'; reb.textContent='Aplicar y regenerar'; reb.onclick=function(){render();}; $('div',adv).appendChild(reb); el.appendChild(adv);
+  }
+  function download(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},3000);}
+
+  /* ---------- lienzo (nodos) ---------- */
+  var NODES=[
+   {id:'trigger',ic:'TG',name:'Telegram Trigger',val:function(){return K.tg?'Bot conectado'+(K.chat?' · chat '+mask(K.chat):''):'Escribes /generar'; },ready:function(){return !!K.tg||skip.tg;}},
+   {id:'feeds',ic:'RSS',name:'Lee los feeds',val:function(){var n=feedPlan(S).list.length;return n+' fuentes · noticias de '+S.antiguedad+(S.antiguedad===1?' día':' días');},ready:function(){return S.feeds.length>0&&!!S.tema;}},
+   {id:'choose',ic:'AI',name:'Gemini elige la noticia',val:function(){if(!S.tema) return 'Elige un tema para empezar'; var f=composeProfile(S);return f.temas.length>60?f.temas.slice(0,58)+'…':f.temas;},ready:function(){return !!S.tema&&S.temas.length>0;}},
+   {id:'write',ic:'AI',name:'Gemini redacta el post',val:function(){if(!S.tema) return '—'; var f=composeProfile(S),l=byId(LONGITUDES,S.longitud);return f.tono+' · '+l.min+'–'+l.max+' palabras · '+S.idioma;},ready:function(){return !!S.tema&&S.tono.length>0;}},
+   {id:'image',ic:'IMG',name:'Imagen del post',val:function(){return K.pol?'Pollinations'+(K.pex?' + Pexels de reserva':''):(K.pex?'Pexels':'Sin imagen por ahora');},ready:function(){return !!K.pol||!!K.pex||skip.img;}},
+   {id:'approve',ic:'OK',name:'Tú apruebas en Telegram',val:function(){return 'Publicar · Generar otra · Finalizar';},ready:function(){return !!S.tema;}},
+   {id:'publish',ic:'in',name:'Publica en LinkedIn',val:function(){return K.person?'Perfil '+mask(K.person):'Lo conectas con un clic en n8n';},ready:function(){return !!K.person||!!K.dom||skip.li;}}
+  ];
+  function buildNodes(){ var ul=$('#nodes'); ul.innerHTML='';
+    NODES.forEach(function(n,i){ var li=document.createElement('li');
+      if(i>0){ var w=document.createElement('div'); w.className='wire'; w.dataset.i=i; li.appendChild(w); }
+      var d=document.createElement('div'); d.className='node'; d.dataset.id=n.id; d.innerHTML=(i>0?'<i class="port t"></i>':'')+'<span class="ic">'+n.ic+'</span><span class="tx"><b>'+esc(n.name)+'</b><small></small></span>'+(i<NODES.length-1?'<i class="port b"></i>':'');
+      li.appendChild(d); ul.appendChild(li); });
+  }
+  function refreshNodes(){
+    var sig=''; NODES.forEach(function(n,i){ var el=$('.node[data-id="'+n.id+'"]'); if(!el) return; var r=n.ready(); el.classList.toggle('ready',r); el.classList.toggle('here',SCREENS[cur]&&SCREENS[cur].node===n.id); $('small',el).textContent=n.val(); sig+=r?'1':'0'; });
+    $$('.wire').forEach(function(w){ var i=+w.dataset.i, live=NODES[i-1].ready()&&NODES[i].ready(); w.classList.toggle('live',live); });
+    if(sig!==prevSig && prevSig){ $$('.wire.live').forEach(function(w,k){ w.classList.remove('go'); void w.offsetWidth; setTimeout(function(){w.classList.add('go');},k*90); }); }
+    prevSig=sig;
+  }
+
+  /* ---------- navegación ---------- */
+  function validNow(){ var s=SCREENS[cur]; if(!s) return true; if(s.valid&&!s.valid()) return false;
+    var chk=[]; if(s.id==='telegram'){ chk=[['tg',K.tg],['chat',K.chat]]; } if(s.id==='gemini') chk=[['gem',K.gem]]; if(s.id==='infra') chk=[['dom',K.dom]]; if(s.id==='linkedin') chk=[['dom',K.dom],['person',K.person]]; if(s.id==='imagenes') chk=[['pol',K.pol],['pex',K.pex]];
+    return chk.every(function(c){var r=checkKey(c[0],c[1]);return r.ok;}); }
+  function nextEnabled(){ var b=$('#next'); if(b) b.disabled=!validNow(); }
+  function render(){
+    var s=SCREENS[cur], el=$('#screen'); el.innerHTML=''; var sc=document.createElement('div'); sc.className='screen'; el.appendChild(sc);
+    $('#prog').innerHTML=SCREENS.map(function(_,i){return '<i class="'+(i<cur?'on':(i===cur?'cur':''))+'"></i>';}).join('');
+    if(s.title){ var c=document.createElement('p'); c.className='count'; c.textContent='Paso '+cur+' de '+(SCREENS.length-2); sc.appendChild(c); var h=document.createElement('h2'); h.textContent=s.title; sc.appendChild(h); if(s.help){var p=document.createElement('p');p.className='help';p.textContent=s.help;sc.appendChild(p);} }
+    s.render(sc);
+    var nav=document.createElement('div'); nav.className='nav';
+    if(cur>0) nav.innerHTML+='<button class="btn text" id="back">Atrás</button>';
+    nav.innerHTML+='<span class="sp"></span>';
+    if(s.skippable) nav.innerHTML+='<button class="btn line" id="skip">Lo haré en n8n</button>';
+    if(cur<SCREENS.length-1) nav.innerHTML+='<button class="btn" id="next">'+(cur===0?'Empezar':(cur===SCREENS.length-2?'Generar paquete':'Siguiente'))+'</button>';
+    sc.appendChild(nav);
+    var b=$('#back'); if(b) b.onclick=function(){cur--;render();window.scrollTo(0,0);};
+    var n=$('#next'); if(n) n.onclick=function(){ if(!validNow()) return; cur++; render(); window.scrollTo(0,0); };
+    var k=$('#skip'); if(k) k.onclick=function(){ skip[s.skippable]=true; cur++; render(); window.scrollTo(0,0); };
+    nextEnabled(); refreshNodes(); save();
+    var hh=$('h1,h2',sc); if(hh){hh.setAttribute('tabindex','-1'); hh.focus({preventScroll:true});}
+  }
+  $('#screen').addEventListener('input',function(){nextEnabled();});
+
+  load(); buildNodes(); render();
+  window.__cfg={S:S,K:K,go:function(i){cur=i;render();}}; // útil para pruebas
+})();
+</script>
+</body>
+</html>

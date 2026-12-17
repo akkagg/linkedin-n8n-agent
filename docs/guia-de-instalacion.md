@@ -61,7 +61,7 @@ Clave de cifrado n8n:   ______________ (la generas en el paso 8)
 
 1. Instala **Docker Desktop**: <https://docs.docker.com/desktop/>. En Windows usa el backend WSL 2 si te lo propone. Comprueba que funciona abriendo una terminal y ejecutando `docker --version` y `docker compose version`.
 2. Descarga el proyecto: `git clone https://github.com/akkagg/linkedin-n8n-agent` (o descarga el ZIP desde GitHub y descomprímelo).
-3. Recursos recomendados: unos **2 GB de RAM libres** como mínimo para los seis contenedores. Si el equipo va justo, puedes arrancar solo lo imprescindible con `docker compose up -d n8n ngrok`.
+3. Recursos recomendados: unos **1 GB de RAM libres** para lo básico (n8n y ngrok) y unos **2 GB** si activas la monitorización y Portainer. Por defecto solo arranca lo básico: los servicios extra se activan con `COMPOSE_PROFILES` en el `.env` (`monitoring` para Grafana, Prometheus y cAdvisor; `admin` para Portainer).
 4. Para generar la clave de cifrado de n8n necesitarás `openssl` (viene con Git para Windows) o cualquier generador de 48 caracteres hexadecimales aleatorios.
 
 ## 2. ngrok: el túnel y el dominio
@@ -227,8 +227,8 @@ Copia `infrastructure/.env.example` como `infrastructure/.env` y rellénalo. **E
 ## 9. Arrancar y comprobar el stack
 
 1. Abre **Docker Desktop** y espera a que indique que está en marcha.
-2. Desde `infrastructure/`: ejecuta `start.bat` (Windows) o `docker compose up -d` (cualquier sistema; en ese caso crea antes el volumen de Portainer con `docker volume create portainer_data`).
-3. Ejecuta `check.bat`. Debes ver Docker en marcha, **6 contenedores** en `running` y respuestas HTTP 200 de n8n, Prometheus y Grafana (Portainer puede dar 200 o 307).
+2. Desde `infrastructure/`: ejecuta `start.bat` (Windows) o `./start.sh` (Linux y macOS). También vale `docker compose up -d` en cualquier sistema. En Linux, el directorio `volumes/n8n` debe poder escribirlo el usuario 1000 del contenedor (`start.sh` lo intenta; si no, `sudo chown -R 1000:1000 volumes/n8n`).
+3. Ejecuta `check.bat` (o `./check.sh`). Debes ver Docker en marcha, los contenedores que hayas activado en `running` y respuestas HTTP 200 de n8n y, si los activaste, Prometheus y Grafana (Portainer puede dar 200 o 307).
 4. Si algo falla, mira los logs: `docker compose logs n8n` o `docker compose logs ngrok`. Los errores de ngrok más comunes son un authtoken mal copiado o un dominio que no es el de tu cuenta.
 
 ## 10. Configurar n8n
@@ -305,6 +305,8 @@ Recorre los nodos y revisa los que n8n marque con un aviso:
 Un truco: abrir un nodo de Telegram, elegir la credencial y guardar; n8n suele ofrecer aplicarla al resto.
 
 ### 11.4 Elegir tema y personalizar el agente (importante)
+
+> Atajo: el [configurador](../configurador/index.html) (un HTML que se abre en el navegador, sin internet) hace estas preguntas por ti y genera el flujo, un `.env` y un instalador. Funciona en local y no envía nada a ningún sitio.
 
 El flujo trae **plantillas de perfil** (DevOps y cloud, ciberseguridad, inteligencia artificial, curiosidades de informática, desarrollo y open source, redes y sistemas, y una personalizada). Para elegir una:
 

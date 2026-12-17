@@ -1,3 +1,11 @@
+# Servicios y perfiles:
+#   (siempre)    n8n + ngrok                          -> lo minimo para que el agente funcione
+#   monitoring   cAdvisor + Prometheus + Grafana      -> graficas de uso de los contenedores
+#   admin        Portainer                            -> panel de Docker (monta el socket de Docker: delicado)
+# Los perfiles se eligen con COMPOSE_PROFILES en el archivo .env, por ejemplo:
+#   COMPOSE_PROFILES=            (basico)
+#   COMPOSE_PROFILES=monitoring  (basico + monitorizacion)
+#   COMPOSE_PROFILES=monitoring,admin
 services:
   n8n:
     image: docker.n8n.io/n8nio/n8n:latest
@@ -21,12 +29,10 @@ services:
       - NODE_FUNCTION_ALLOW_BUILTIN=fs,path
     volumes:
       - ${N8N_DATA_PATH}:/home/node/.n8n
-      - ../knowledge:/data/knowledge:ro
-      - ../docs:/data/docs:ro
-      - ../projects:/data/projects:ro
     networks:
       - ia-local-network
   portainer:
+    profiles: [admin]
     image: portainer/portainer-ce:2.45.3
     container_name: ia-local-portainer
     restart: unless-stopped
@@ -58,6 +64,7 @@ services:
   # --- Monitorización con histórico (Prometheus + Grafana + cAdvisor) ---
   # cAdvisor mide CPU/RAM/red/disco de cada contenedor. Sin puertos publicados.
   cadvisor:
+    profiles: [monitoring]
     image: ghcr.io/google/cadvisor:v0.60.6
     container_name: ia-local-cadvisor
     restart: unless-stopped
@@ -78,6 +85,7 @@ services:
 
   # Prometheus guarda las métricas 30 días. Solo accesible desde este PC.
   prometheus:
+    profiles: [monitoring]
     image: prom/prometheus:v3.15.1
     container_name: ia-local-prometheus
     restart: unless-stopped
@@ -97,6 +105,7 @@ services:
 
   # Grafana: paneles. Solo accesible desde este PC. Contraseña en .env (GRAFANA_ADMIN_PASSWORD).
   grafana:
+    profiles: [monitoring]
     image: grafana/grafana:13.2.4
     container_name: ia-local-grafana
     restart: unless-stopped

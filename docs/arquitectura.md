@@ -29,7 +29,7 @@ Un único **Telegram Trigger** recibe mensajes y pulsaciones de botón y los rep
 
 ### Generar una propuesta
 
-1. **Feeds:** `Feed Ciber (The Register)`, `Feed Ars Technica`, `Feed AWS` y `Feed GitHub` se unen en `Juntar feeds`.
+1. **Feeds:** `Feed 1` a `Feed 8` (ocho fuentes RSS, configurables) se unen en `Juntar feeds`.
 2. **Filtrado:** `Leer publicadas` lee la tabla de registro y `Descartar publicadas` quita lo ya publicado y las últimas 15 propuestas. Se queda con las noticias de las últimas 72 horas (7 días si quedan menos de 8) y las 8 más recientes por sitio.
 3. **Elegir:** `Intento (elegir)` pide a Gemini que escoja la noticia más relevante y reciente.
 4. **Redactar:** `Preparar fuente` y `Intento (redactar)` generan el post a partir del texto completo. Una regla específica evita errores en versiones corregidas ("actualiza a la versión X **o posterior**"). `Validar post` comprueba la salida.

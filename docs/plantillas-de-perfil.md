@@ -57,6 +57,7 @@ Para cambiar un feed: abre el nodo RSS, sustituye la URL, y si cambias el nombre
 | `prioridad` | Qué hace que una noticia gane | `brechas que afecten a pequeñas empresas y consejos de defensa` |
 | `evitar` | Qué descartar siempre | `política, ofertas, rumores, contenido patrocinado` |
 | `tono` | Cómo suena | `cercano, claro y sin tecnicismos` |
+| `audiencia` | A quién le escribes | `profesionales de IT y estudiantes` |
 | `encabezado` | Título de la parte final de acción | `✅ Qué puedes hacer hoy:` |
 | `lineas` | Qué contienen las líneas bajo ese título | `pasos sencillos que cualquiera pueda seguir` |
 | `hashtagsEjemplo` | Hashtags que quieres de referencia | `#Ciberseguridad #Pymes #RGPD` |

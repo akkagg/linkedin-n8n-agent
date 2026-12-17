@@ -4,8 +4,8 @@ REM Dejalo en 0 si usas Docker para otros proyectos a la vez.
 set CERRAR_DOCKER=1
 
 cd /d "%~dp0"
-echo Deteniendo todos los servicios (n8n, ngrok, Portainer, Prometheus, Grafana, cAdvisor)...
-docker compose down
+echo Deteniendo todos los servicios...
+docker compose --profile "*" down
 
 if "%CERRAR_DOCKER%"=="1" (
   echo Cerrando Docker Desktop...

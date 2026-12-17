@@ -21,7 +21,7 @@ If Gemini is overloaded (503), the workflow **rotates models** (2.5-flash → 3.
 
 | Path | Content |
 |---|---|
-| `infrastructure/` | `docker-compose.yml` (n8n, ngrok, Portainer, cAdvisor, Prometheus, Grafana), `.env.example`, `.bat` scripts, monitoring config |
+| `infrastructure/` | `docker-compose.yml` (n8n + ngrok always; monitoring and Portainer as optional profiles), `.env.example`, `.bat` and `.sh` scripts, monitoring config |
 | `workflows/agente-linkedin.json` | The n8n workflow, ready to import (placeholders instead of personal data) |
 | `docs/` | Setup guide (APIs and credentials), user manual, architecture and troubleshooting (Spanish) |
 
@@ -32,7 +32,7 @@ Getting the keys is covered step by step, with official links, in the [setup gui
 Telegram and LinkedIn need n8n to be reachable through your ngrok address, so start the stack before creating credentials.
 
 1. Copy `infrastructure/.env.example` to `infrastructure/.env` and fill it in (`openssl rand -hex 24` for the n8n encryption key).
-2. From `infrastructure/`: `start.bat` (or `docker compose up -d`), then `check.bat`.
+2. From `infrastructure/`: `start.bat` (Windows) or `./start.sh` (Linux/macOS), then `check.bat` / `./check.sh`. Set `COMPOSE_PROFILES=monitoring` and/or `admin` in `.env` to add Grafana/Prometheus or Portainer.
 3. Open n8n at `http://localhost:5678` and create the owner account.
 4. Create the credentials: Telegram, Google Gemini (PaLM), LinkedIn OAuth2 (use the redirect URL n8n shows, on your ngrok domain) and, optionally, Header Auth for Pollinations.
 5. Create a data table `Publicaciones LinkedIn` with text columns: `fecha`, `titulo`, `texto`, `fuente_imagen`, `image_url`, `source_title`, `source_url`.

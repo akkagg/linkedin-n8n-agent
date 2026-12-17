@@ -7,7 +7,7 @@ Cómo manejar el agente día a día. Para instalarlo desde cero, mira la [guía 
 | Paso | Acción |
 |---|---|
 | 1 | Abre Docker Desktop y ejecuta `infrastructure/start.bat`. |
-| 2 | (Opcional) Ejecuta `check.bat`: deben responder Docker, los 6 contenedores, n8n, ngrok, Portainer, Prometheus y Grafana. |
+| 2 | (Opcional) Ejecuta `check.bat`: deben responder Docker, n8n y ngrok, y también Portainer, Prometheus y Grafana si los activaste en `COMPOSE_PROFILES`. |
 | 3 | Manda `/generar` a tu bot de Telegram. |
 | 4 | Revisa la propuesta y elige un botón (ver abajo). |
 | 5 | Al terminar, `stop.bat`. Si lo olvidas, el apagado automático lo hace a los 30 minutos. |

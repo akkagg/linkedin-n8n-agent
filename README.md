@@ -9,7 +9,7 @@ Un agente de **n8n** que propone posts de LinkedIn sobre tecnología a partir de
 ## Qué hace
 
 1. Mandas `/generar` al bot de Telegram.
-2. El flujo lee 4 feeds RSS (The Register Security, Ars Technica, AWS y GitHub Blog), descarta lo ya publicado y le pide a **Gemini** que elija una noticia reciente.
+2. El flujo lee hasta 8 feeds RSS (según el tema que elijas: Cloudflare, Kubernetes, Krebs, The Hacker News, Genbeta y otros), descarta lo ya publicado y le pide a **Gemini** que elija una noticia reciente.
 3. Gemini redacta el post a partir del texto completo de la noticia, y una imagen de **Pollinations** (o **Pexels** si falla) completa la propuesta.
 4. Te llega a Telegram con el enlace a la fuente y tres botones: **✅ Publicar · 🔄 Generar otra · 🛑 Finalizar**.
 5. Puedes **corregir el texto** respondiendo al mensaje del bot con tu versión.
@@ -19,7 +19,7 @@ Si Gemini está saturado (error 503), el flujo **rota de modelo** (2.5-flash →
 
 ```mermaid
 flowchart LR
-  T[Telegram /generar] --> F[4 feeds RSS]
+  T[Telegram /generar] --> F[8 feeds RSS]
   F --> D[Descartar publicadas]
   D --> G1[Gemini: elegir noticia]
   G1 --> G2[Gemini: redactar post]
@@ -35,7 +35,7 @@ flowchart LR
 
 | Ruta | Contenido |
 |---|---|
-| `infrastructure/` | `docker-compose.yml` (n8n, ngrok, Portainer, cAdvisor, Prometheus y Grafana), `.env.example`, scripts `.bat` y configuración de monitorización |
+| `infrastructure/` | `docker-compose.yml` (n8n y ngrok siempre; monitorización y Portainer como perfiles opcionales), `.env.example`, scripts `.bat` y `.sh` y configuración de monitorización |
 | `workflows/agente-linkedin.json` | El flujo de n8n, listo para importar (con marcadores en lugar de datos personales) |
 | `docs/` | Guía de instalación (APIs y credenciales), plantillas de perfil, manual de uso, arquitectura y errores y soluciones (incluye red, puertos y firewall) |
 
@@ -54,8 +54,9 @@ El orden importa: Telegram y LinkedIn necesitan que n8n ya sea accesible por la 
 
 > 🔑 **¿Aún no tienes las claves?** La [guía de instalación](docs/guia-de-instalacion.md) explica cómo obtener cada una (ngrok, bot de Telegram y chat ID, Gemini, app de LinkedIn, Pollinations y Pexels) con enlaces oficiales. Hazla primero y vuelve aquí; cada paso de abajo indica el apartado correspondiente.
 
-1. **Prepara la configuración** (guía: [apartados 2 a 8](docs/guia-de-instalacion.md#2-ngrok-el-túnel-y-el-dominio)). Copia `infrastructure/.env.example` como `infrastructure/.env` y rellénalo: zona horaria, dominio y token de ngrok (`WEBHOOK_URL` y `N8N_HOST`), token del bot, tu chat ID, contraseña de Grafana y una `N8N_ENCRYPTION_KEY` (genérala con `openssl rand -hex 24` y guárdala: sin ella no podrás recuperar las credenciales).
-2. **Arranca el stack.** Con Docker Desktop abierto, ejecuta `infrastructure/start.bat` (o `docker compose up -d` dentro de `infrastructure/`) y después `check.bat`: deben responder los seis contenedores.
+0. **Atajo recomendado:** abre `configurador/index.html` en tu navegador (funciona sin internet, en local). Respondes unas preguntas, pegas tus claves y descargas un ZIP con el flujo ya configurado, un `.env` listo (con contraseñas y clave de cifrado aleatorias) y un instalador. Si lo usas, los pasos 1, 4 y 6 de abajo ya vienen hechos; sigue las instrucciones de su pantalla final.
+1. **Prepara la configuración** (guía: [apartados 2 a 8](docs/guia-de-instalacion.md#2-ngrok-el-túnel-y-el-dominio)). Copia `infrastructure/.env.example` como `infrastructure/.env` y rellénalo: zona horaria, dominio y token de ngrok (`WEBHOOK_URL` y `N8N_HOST`), token del bot, tu chat ID, contraseña de Grafana, `COMPOSE_PROFILES` (vacío = solo n8n y ngrok; `monitoring` añade Grafana, Prometheus y cAdvisor; `admin` añade Portainer) y una `N8N_ENCRYPTION_KEY` (genérala con `openssl rand -hex 24` y guárdala: sin ella no podrás recuperar las credenciales).
+2. **Arranca el stack.** Con Docker Desktop abierto, ejecuta `infrastructure/start.bat` en Windows o `./start.sh` en Linux y macOS (o `docker compose up -d` dentro de `infrastructure/`) y después `check.bat` / `./check.sh`: deben responder los servicios que hayas activado.
 3. **Entra en n8n** en `http://localhost:5678` y crea la cuenta de propietario.
 4. **Crea las credenciales** (guía: [apartado 10.2](docs/guia-de-instalacion.md#10-configurar-n8n); Credentials → Create):
    - *Telegram API*: el token del bot.
@@ -76,7 +77,7 @@ El orden importa: Telegram y LinkedIn necesitan que n8n ya sea accesible por la 
 9. **Publica el flujo** (interruptor *Publish/Active*). Al hacerlo, n8n registra el webhook de Telegram.
 10. **Pruébalo.** Manda `/generar` a tu bot.
 
-Para apagar: `infrastructure/stop.bat`. Hay un apagado automático de seguridad a los 30 minutos (`AUTOSTOP_MIN` en `start.bat`; `0` lo desactiva).
+Para apagar: `infrastructure/stop.bat` o `./stop.sh`. Hay un apagado automático de seguridad a los 30 minutos (`AUTOSTOP_MIN` en `start.bat`; `0` lo desactiva).
 
 ## Seguridad
 
