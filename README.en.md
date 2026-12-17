@@ -37,7 +37,7 @@ Telegram and LinkedIn need n8n to be reachable through your ngrok address, so st
 4. Create the credentials: Telegram, Google Gemini (PaLM), LinkedIn OAuth2 (use the redirect URL n8n shows, on your ngrok domain) and, optionally, Header Auth for Pollinations.
 5. Create a data table `Publicaciones LinkedIn` with text columns: `fecha`, `titulo`, `texto`, `fuente_imagen`, `image_url`, `source_title`, `source_url`.
 6. In `workflows/agente-linkedin.json`, replace `TELEGRAM_CHAT_ID`, `LINKEDIN_PERSON_ID` and `PEXELS_API_KEY`, then import it, attach your credentials, point the two table nodes to your table and publish it.
-7. Edit the `CONFIG` block at the top of the `Preparar candidatas` code node (role, topics, tone, length, hashtags); by default the agent writes with a generic profile. See section 11.4 of the setup guide.
+7. Pick your topic: in the `Preparar candidatas` code node set `PERFIL` to a template (`devops-cloud`, `ciberseguridad`, `inteligencia-artificial`, `curiosidades-informatica`, `desarrollo-open-source`, `redes-sysadmin` or `personalizado`) and swap the RSS feed URLs to match. See `docs/plantillas-de-perfil.md` (Spanish).
 8. Send `/generar` to your bot.
 
 ## License

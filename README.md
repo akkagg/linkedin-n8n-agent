@@ -4,7 +4,7 @@
 
 Un agente de **n8n** que propone posts de LinkedIn sobre tecnología a partir de noticias reales, te los enseña por **Telegram** y **solo publica si tú lo apruebas**. Todo corre en Docker, con un túnel ngrok y monitorización (Prometheus, Grafana y cAdvisor).
 
-🔧 **[Guía de instalación completa](docs/guia-de-instalacion.md)**: cómo conseguir cada clave y credencial, paso a paso. · 📖 **[Manual de uso](docs/manual-de-uso.md)**: cómo se maneja día a día, qué hacer ante cada aviso y cómo mantenerlo. · 🧩 [Arquitectura](docs/arquitectura.md) · 🛠️ [Errores y soluciones](docs/errores-y-soluciones.md)
+🔧 **[Guía de instalación completa](docs/guia-de-instalacion.md)**: cómo conseguir cada clave y credencial, paso a paso. · 🎯 **[Plantillas de perfil](docs/plantillas-de-perfil.md)**: elige el tema de tus posts. · 📖 **[Manual de uso](docs/manual-de-uso.md)**: cómo se maneja día a día, qué hacer ante cada aviso y cómo mantenerlo. · 🧩 [Arquitectura](docs/arquitectura.md) · 🛠️ [Errores y soluciones](docs/errores-y-soluciones.md)
 
 ## Qué hace
 
@@ -37,7 +37,7 @@ flowchart LR
 |---|---|
 | `infrastructure/` | `docker-compose.yml` (n8n, ngrok, Portainer, cAdvisor, Prometheus y Grafana), `.env.example`, scripts `.bat` y configuración de monitorización |
 | `workflows/agente-linkedin.json` | El flujo de n8n, listo para importar (con marcadores en lugar de datos personales) |
-| `docs/` | Guía de instalación (APIs y credenciales), manual de uso, arquitectura y errores y soluciones (incluye red, puertos y firewall) |
+| `docs/` | Guía de instalación (APIs y credenciales), plantillas de perfil, manual de uso, arquitectura y errores y soluciones (incluye red, puertos y firewall) |
 
 ## Requisitos
 
@@ -72,7 +72,7 @@ El orden importa: Telegram y LinkedIn necesitan que n8n ya sea accesible por la 
    | `PEXELS_API_KEY` | La clave de Pexels (si no la usas, déjalo: la imagen de reserva simplemente no se obtendrá) |
 
 7. **Importa el flujo** (Workflows → Import from file). Revisa los nodos que marcan algo pendiente: asigna tus credenciales y apunta los dos nodos de tabla (`Leer publicadas` y `Registrar publicación`) a tu tabla.
-8. **Personaliza tu perfil** (guía: [apartado 11.4](docs/guia-de-instalacion.md#114-personalizar-el-agente-a-tu-perfil-importante)): abre el nodo `Preparar candidatas` y edita el bloque `CONFIG` del principio (rol, temas, tono, longitud, hashtags). Sin esto el agente escribe con un perfil genérico.
+8. **Elige tu tema** (guía: [apartado 11.4](docs/guia-de-instalacion.md#114-elegir-tema-y-personalizar-el-agente-importante) y [plantillas de perfil](docs/plantillas-de-perfil.md)): abre el nodo `Preparar candidatas` y cambia `PERFIL` por una plantilla (`ciberseguridad`, `inteligencia-artificial`, `curiosidades-informatica`, `desarrollo-open-source`, `redes-sysadmin`, `devops-cloud` o `personalizado`). Cambia también los feeds RSS si cambias de tema.
 9. **Publica el flujo** (interruptor *Publish/Active*). Al hacerlo, n8n registra el webhook de Telegram.
 10. **Pruébalo.** Manda `/generar` a tu bot.
 

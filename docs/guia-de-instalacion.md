@@ -304,33 +304,24 @@ Recorre los nodos y revisa los que n8n marque con un aviso:
 
 Un truco: abrir un nodo de Telegram, elegir la credencial y guardar; n8n suele ofrecer aplicarla al resto.
 
-### 11.4 Personalizar el agente a tu perfil (importante)
+### 11.4 Elegir tema y personalizar el agente (importante)
 
-El flujo viene con un perfil **genérico** (profesional de TI, Cloud y DevOps). Para que los posts suenen a ti, edita el bloque `CONFIG` que está **al principio del nodo de código `Preparar candidatas`**. Es el único sitio: el nodo `Preparar fuente` lee los valores de ahí.
+El flujo trae **plantillas de perfil** (DevOps y cloud, ciberseguridad, inteligencia artificial, curiosidades de informática, desarrollo y open source, redes y sistemas, y una personalizada). Para elegir una:
 
-| Campo | Qué es | Ejemplo |
-|---|---|---|
-| `rol` | Quién eres, tal y como se lo describes a la IA | `una persona profesional de TI especializada en ciberseguridad` |
-| `idioma` | Idioma de los posts | `español` |
-| `temas` | Temas que te interesan (orientan qué noticia se elige) | `cloud, redes, ciberseguridad, IA` |
-| `prioridad` | Qué priorizar al elegir noticia | `vulnerabilidades, incidentes, herramientas` |
-| `evitar` | Qué descartar | `política, ofertas, famosos, contenido patrocinado` |
-| `tono` | Cómo suena el texto | `profesional, cercano y directo` |
-| `palabrasMin` / `palabrasMax` | Longitud del post | `120` / `280` |
-| `hashtags` | Cuántos hashtags al final | `4-6` |
-| `diasMax` | Antigüedad máxima de las noticias | `7` |
-| `pilares` | Temas de reserva si no hay noticia válida | lista de frases |
+1. Abre el nodo de código **`Preparar candidatas`**.
+2. Cambia la primera línea `const PERFIL = 'devops-cloud';` por el perfil que quieras, por ejemplo `'ciberseguridad'`.
+3. Guarda. Es el único sitio: el nodo `Preparar fuente` lee los valores de ahí.
 
-**Cómo hacerlo rápido:** abre el nodo, cambia solo esos valores y guarda. No hace falta tocar nada más.
+Más ajustes comunes (`AJUSTES`, justo debajo): idioma, longitud del post, número de hashtags y antigüedad máxima de las noticias.
 
-**Con ayuda de una IA:** pega en cualquier asistente tu apartado «Acerca de» de LinkedIn y pídele: *«Rellena estos campos para mi perfil: rol, temas, prioridad, evitar, tono y 4 pilares de reserva»*, y copia el resultado dentro de `CONFIG`. Revísalo antes de usarlo.
+Detalle de cada plantilla, **cómo crear la tuya, ejemplos de valores, feeds RSS recomendados por tema y cómo probarla** en [plantillas-de-perfil.md](plantillas-de-perfil.md).
 
-**Otros ajustes que quizá quieras cambiar:**
-- **Fuentes de noticias:** los cuatro nodos de feeds RSS (The Register Security, Ars Technica, AWS, GitHub Blog). Cambia la URL por la de los medios que sigues.
-- **Estructura del post** (gancho, contexto, claves, consejos, pregunta, hashtags) y **reglas de veracidad:** están en el nodo `Preparar fuente`. Conviene mantener las reglas de veracidad: evitan que la IA invente datos.
+Otros ajustes que quizá quieras cambiar:
+- **Fuentes de noticias:** los cuatro nodos de feeds RSS (por defecto The Register Security, Ars Technica, AWS y GitHub Blog). Si cambias de tema, cámbialos también.
+- **Estructura del post y reglas de veracidad:** nodo `Preparar fuente`. Conviene mantener las reglas de veracidad: evitan que la IA invente datos.
 - **Modelos de Gemini:** línea `const MODELS` de los nodos `Intento (elegir)` e `Intento (redactar)`.
 
-Nunca escribas en el `CONFIG` datos que no quieras que acaben en un post (teléfono, correo, empleador...), ni subas tu flujo personalizado a un repositorio público sin revisarlo.
+Nunca escribas en la configuración datos que no quieras que acaben en un post (teléfono, correo, empleador...), ni subas tu flujo personalizado a un repositorio público sin revisarlo.
 
 ## 12. Publicar el flujo y primera prueba
 
